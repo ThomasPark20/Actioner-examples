@@ -1,0 +1,34 @@
+title: Cacti 4HTTP2SHELL Exploit Chain - Guest Profile Update and Realtime Graph Access
+id: f7a3c1d2-8b4e-4f6a-9c10-2d3e4f5a6b7c
+status: experimental
+description: >
+    Detects web server access log entries consistent with the Cacti 4HTTP2SHELL
+    exploit chain. The chain uses a guest session to write a malicious value via
+    auth_profile.php, trigger SQL injection via graph_view.php, and execute
+    commands via graph_realtime.php. This rule fires on the distinctive
+    auth_profile.php update_data request or graph_realtime.php init request
+    patterns seen in the PoC.
+references:
+    - https://github.com/ekomsSavior/Sad-Girls-0day-Club/tree/main/4http2shell
+    - https://www.bleepingcomputer.com/news/security/unpatched-cacti-zero-day-with-public-poc-gives-remote-code-execution/
+author: Actioner
+date: 2026/11/30
+tags:
+    - attack.t1190
+    - attack.t1059.004
+logsource:
+    category: webserver
+detection:
+    selection_profile_write_stem:
+        cs-uri-stem|contains: 'auth_profile.php'
+    selection_profile_write_query:
+        cs-uri-query|contains: 'action=update_data'
+    selection_realtime_exec_stem:
+        cs-uri-stem|contains: 'graph_realtime.php'
+    selection_realtime_exec_query:
+        cs-uri-query|contains: 'action=init'
+    condition: (selection_profile_write_stem and selection_profile_write_query) or (selection_realtime_exec_stem and selection_realtime_exec_query)
+falsepositives:
+    - Legitimate Cacti administrators updating their profile settings
+    - Authorized use of real-time graphing features
+level: medium

@@ -3,7 +3,8 @@
 Prepared by: Actioner
 Classification: TLP:CLEAR
 Date: 2026-11-30
-Version: 1.0 (DRAFT)
+Version: 1.1 (FINAL)
+<!-- revision: v1.1 — fixed Sigma web-request rule field-value mismatch (path components moved from cs-uri-query to cs-uri-stem; condition tightened to AND within each pair); dropped Sigma post-exploitation child-process rule (behavioral TTP altitude violation, high FP from legitimate Cacti polling, non-standard ParentUser field); fixed section numbering in Technical Analysis (C2/Platform/Anti-Forensics now 5/6/7). -->
 
 ## Executive Summary
 
@@ -63,11 +64,11 @@ A request to `graph_realtime.php?action=init` triggers real-time polling. The ex
 **Endpoint:** `GET /cacti/graph_realtime.php?action=init`
 **Vulnerable code path:** `graph_realtime.php` -> `poller_realtime.php` -> `cmd_realtime.php` -> `exec_poll()` in `lib/poller.php` -> `popen()`
 
-### 3. C2 Infrastructure
+### 5. C2 Infrastructure
 
 No specific C2 infrastructure has been associated with this vulnerability. Post-exploitation activity may include writing a PHP web shell to the Cacti web root for persistent access, or establishing reverse shells to attacker-controlled hosts.
 
-### 4. Platform-Specific Behavior
+### 6. Platform-Specific Behavior
 
 #### Linux (Primary Target)
 
@@ -77,7 +78,7 @@ Cacti is predominantly deployed on Linux. Commands execute as the web server use
 - Reading `/include/config.php` for database credentials
 - Extracting SNMP community strings and device credentials from the database
 
-### 5. Anti-Forensics / Evasion Techniques
+### 7. Anti-Forensics / Evasion Techniques
 
 The exploit chain is notable for its evasion characteristics:
 - **Legitimate endpoints:** All four requests target normal Cacti application endpoints, blending with legitimate traffic
@@ -195,13 +196,13 @@ grep -E 'auth_profile\.php.*action=update_data|graph_realtime\.php.*action=init'
 
 ## Detection Rules
 
-These detections target the distinctive HTTP request patterns of the Cacti 4HTTP2SHELL exploit chain, focusing on the PoC-specific endpoints (`auth_profile.php?action=update_data`, `graph_realtime.php?action=init`) and post-exploitation process spawning. PoC/advisory-specific altitude; compiles does not equal fires -- verify rules against your web server log format and process telemetry pipeline.
+These detections target the distinctive HTTP request patterns of the Cacti 4HTTP2SHELL exploit chain, focusing on the PoC-specific endpoints (`auth_profile.php?action=update_data`, `graph_realtime.php?action=init`). PoC/advisory-specific altitude; compiles does not equal fires -- verify rules against your web server log format and IDS pipeline. Dropped: Sigma post-exploitation child-process rule (behavioral TTP at specific altitude, high FP from legitimate Cacti polling).
 
 ### Sigma: Cacti 4HTTP2SHELL Exploit Chain Web Requests
 
 Detects web server log entries matching the exploit's distinctive endpoint and action parameter combinations -- the guest profile update or realtime graph initialization requests.
 **Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check 0 (attacktag excluded, MITRE data URL blocked by proxy). splunk convert 0, log_scale convert 0 (both --without-pipeline). No schema-mapping pipeline for generic webserver logsource. cs-uri-query field may need mapping to your web log field name (e.g., cs-uri-stem+cs-uri-query, request, url). FP risk: legitimate admin profile updates and realtime graph use will match individual selections; correlate with source IP and session identity to reduce noise. -->
+<!-- audit: sigma check 0 (attacktag excluded, MITRE data URL blocked by proxy). splunk convert 0, log_scale convert 0 (both --without-pipeline). No schema-mapping pipeline for generic webserver logsource. v1.1 fix: path components (auth_profile.php, graph_realtime.php) moved from cs-uri-query to cs-uri-stem; condition tightened from "1 of selection_*" to AND within each endpoint pair, OR between pairs — prevents silent non-fire when logs separate path and query string into distinct fields. FP risk: legitimate admin profile updates and realtime graph use will match; correlate with source IP and session identity to reduce noise. -->
 ```yaml
 title: Cacti 4HTTP2SHELL Exploit Chain - Guest Profile Update and Realtime Graph Access
 id: f7a3c1d2-8b4e-4f6a-9c10-2d3e4f5a6b7c
@@ -224,71 +225,18 @@ tags:
 logsource:
     category: webserver
 detection:
-    selection_profile_write:
-        cs-uri-query|contains|all:
-            - 'auth_profile.php'
-            - 'action=update_data'
-    selection_realtime_exec:
-        cs-uri-query|contains|all:
-            - 'graph_realtime.php'
-            - 'action=init'
-    condition: 1 of selection_*
+    selection_profile_write_stem:
+        cs-uri-stem|contains: 'auth_profile.php'
+    selection_profile_write_query:
+        cs-uri-query|contains: 'action=update_data'
+    selection_realtime_exec_stem:
+        cs-uri-stem|contains: 'graph_realtime.php'
+    selection_realtime_exec_query:
+        cs-uri-query|contains: 'action=init'
+    condition: (selection_profile_write_stem and selection_profile_write_query) or (selection_realtime_exec_stem and selection_realtime_exec_query)
 falsepositives:
     - Legitimate Cacti administrators updating their profile settings
     - Authorized use of real-time graphing features
-level: medium
-```
-
-### Sigma: Cacti 4HTTP2SHELL Post-Exploitation - Web Server Child Process
-
-Detects suspicious child processes spawned by common web server accounts after successful exploitation -- the `popen()` sink in `lib/poller.php` produces shell children under the web server user. Scope to Cacti hosts to reduce false positives.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check 0 (attacktag excluded). splunk convert 0, log_scale convert 0 (both --without-pipeline). ParentUser is not a standard Sysmon field (Linux process_creation varies by source -- auditd uses auid/uid, osquery uses parent). Adjust ParentUser to your EDR/process telemetry field. FP: Cacti legitimately spawns scripts for data collection; tune with known data-input-method paths. -->
-```yaml
-title: Cacti 4HTTP2SHELL Post-Exploitation - Suspicious Child Process from Web Server
-id: b8d4e2f3-9c5a-4d7b-ae21-3e4f5a6b7c8d
-status: experimental
-description: >
-    Detects suspicious child processes spawned by common web server accounts
-    (www-data, apache, nginx) that may indicate successful exploitation of the
-    Cacti 4HTTP2SHELL chain. After the popen() call in lib/poller.php executes
-    the attacker-controlled command, shell processes or common post-exploitation
-    tools appear as children of the web server process.
-references:
-    - https://github.com/ekomsSavior/Sad-Girls-0day-Club/tree/main/4http2shell
-    - https://www.bleepingcomputer.com/news/security/unpatched-cacti-zero-day-with-public-poc-gives-remote-code-execution/
-author: Actioner
-date: 2026/11/30
-tags:
-    - attack.t1059.004
-    - attack.t1190
-logsource:
-    category: process_creation
-    product: linux
-detection:
-    selection_parent:
-        ParentUser:
-            - 'www-data'
-            - 'apache'
-            - 'nginx'
-            - 'cacti'
-    selection_child:
-        Image|endswith:
-            - '/sh'
-            - '/bash'
-            - '/dash'
-            - '/curl'
-            - '/wget'
-            - '/python'
-            - '/python3'
-            - '/perl'
-            - '/nc'
-            - '/ncat'
-            - '/php'
-    condition: selection_parent and selection_child
-falsepositives:
-    - Legitimate Cacti data collection scripts that spawn shell processes
-    - Custom Cacti plugins or data input methods
 level: medium
 ```
 
