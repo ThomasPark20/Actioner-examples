@@ -1,0 +1,7 @@
+# Actioner - Q-Dir/DesktopOK Supply-Chain Attack Snort Rules
+# Reference: https://asec.ahnlab.com/en/96827/
+# Date: 2026-11-30
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - Q-Dir DesktopOK RAT Payload Download from mail.c1a2.top"; flow:established,to_server; content:"mail.c1a2.top"; http_header; fast_pattern; content:"/dl/"; http_uri; reference:url,asec.ahnlab.com/en/96827/; classtype:trojan-activity; sid:2100101; rev:1;)
+
+alert tcp $HOME_NET any -> 8.210.69.51 9876 (msg:"Actioner - Q-Dir DesktopOK RAT C2 Connection to 8.210.69.51:9876"; flow:established,to_server; reference:url,asec.ahnlab.com/en/96827/; classtype:trojan-activity; sid:2100102; rev:1;)
