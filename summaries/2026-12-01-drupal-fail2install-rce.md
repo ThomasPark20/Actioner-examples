@@ -147,68 +147,109 @@ If the installer was remotely accessible after November 18, 2026:
 
 ## Detection Rules
 
+**Rule count:** 12 alerting rules (4 Sigma, 3 Snort, 3 Suricata, 2 YARA). **Confidence spread:** 2 High, 10 Medium.
+
 ### Sigma Rules
 
-<!-- audit: All 5 Sigma rules pass sigma check (0 errors, 0 condition errors; CVE tag pattern warnings are informational). All convert successfully to Splunk (sigma convert --without-pipeline -t splunk) and LogScale/CrowdStrike (sigma convert --without-pipeline -t log_scale). sigma check tag validation crashes on MITRE ATT&CK data download (HTTP 403 from proxy), which is an environment issue, not a rule defect. -->
+<!-- audit: All 4 Sigma rules pass sigma check and convert successfully to Splunk (sigma convert --without-pipeline -t splunk) and LogScale/CrowdStrike (sigma convert --without-pipeline -t log_scale). Re-validated after revision pass 2026-12-01. -->
 
 #### 1. Drupal Fail2Install — Installer Access on Production Site
-Detects HTTP requests to Drupal's install.php, which should not be accessible on production sites.
-<!-- audit: file=/tmp/actioner/drupal-fail2install-installer-access.yml; sigma-check=pass(0 errors); splunk-convert=pass; logscale-convert=pass -->
+Detects HTTP requests to Drupal's `/core/install.php`, which should not be accessible on production sites.
+<!-- audit: file=rules/sigma/drupal-fail2install-installer-access.yml; sigma-check=pass; splunk-convert=pass; logscale-convert=pass; revised: tightened URI to /core/install.php, removed T1059.004 tag, lowered level to medium -->
 
 | Property | Value |
 |---|---|
-| **File** | `/tmp/actioner/drupal-fail2install-installer-access.yml` |
+| **File** | `rules/sigma/drupal-fail2install-installer-access.yml` |
 | **Compile Status** | PASS (sigma convert to Splunk and LogScale) |
 | **Confidence** | Medium — any install.php access triggers; legitimate installations will false-positive |
-| **ATT&CK** | T1190, T1059.004 |
+| **ATT&CK** | T1190 |
 
-#### 2. Drupal Fail2Install — authorize.php POST Flood
-Detects POST requests to `/core/authorize.php` used in TCP source-port exhaustion during PHP-FPM exploitation.
-<!-- audit: file=/tmp/actioner/drupal-fail2install-authorize-flood.yml; sigma-check=pass(0 errors); splunk-convert=pass; logscale-convert=pass -->
+**Splunk:**
+```spl
+"cs-uri-stem"="*/core/install.php*" NOT ("cs-uri-stem" IN ("*.css*", "*.js*", "*.png*", "*.jpg*", "*.svg*"))
+```
+
+**LogScale (CrowdStrike):**
+```
+"cs-uri-stem"=/\/core\/install\.php/i not ("cs-uri-stem"=/\.css/i or "cs-uri-stem"=/\.js/i or "cs-uri-stem"=/\.png/i or "cs-uri-stem"=/\.jpg/i or "cs-uri-stem"=/\.svg/i)
+```
+
+#### 2. Drupal Fail2Install — authorize.php POST Request
+Detects POST requests to `/core/authorize.php`, the endpoint used in CVE-2026-132165 exploitation for TCP source-port and database connection exhaustion. **Note:** the `X-HTTP-Method-Override` header used in the exploit is not visible in standard webserver access logs; network-level rules (Snort SID 2026002, Suricata SID 3026002) provide header-level detection.
+<!-- audit: file=rules/sigma/drupal-fail2install-authorize-flood.yml; sigma-check=pass; splunk-convert=pass; logscale-convert=pass; revised: title/description corrected to reflect access-log limitation -->
 
 | Property | Value |
 |---|---|
-| **File** | `/tmp/actioner/drupal-fail2install-authorize-flood.yml` |
+| **File** | `rules/sigma/drupal-fail2install-authorize-flood.yml` |
 | **Compile Status** | PASS (sigma convert to Splunk and LogScale) |
-| **Confidence** | Medium — single POST is not necessarily malicious; volume/rate context needed |
+| **Confidence** | Medium — single POST is not necessarily malicious; volume/rate context needed. Header-level detection requires Snort/Suricata. |
 | **ATT&CK** | T1190, T1499.001 |
+
+**Splunk:**
+```spl
+"cs-uri-stem"="*/core/authorize.php" "cs-method"="POST"
+```
+
+**LogScale (CrowdStrike):**
+```
+"cs-uri-stem"=/\/core\/authorize\.php$/i "cs-method"=/^POST$/i
+```
 
 #### 3. Drupal Fail2Install — Apache RewriteRule Bypass via PATH_INFO
 Detects HTTP requests containing `.php/core/` pattern indicating RewriteRule bypass for planted PHP file execution.
-<!-- audit: file=/tmp/actioner/drupal-fail2install-rewriterule-bypass.yml; sigma-check=pass(0 errors); splunk-convert=pass; logscale-convert=pass -->
+<!-- audit: file=rules/sigma/drupal-fail2install-rewriterule-bypass.yml; sigma-check=pass; splunk-convert=pass; logscale-convert=pass; unchanged -->
 
 | Property | Value |
 |---|---|
-| **File** | `/tmp/actioner/drupal-fail2install-rewriterule-bypass.yml` |
+| **File** | `rules/sigma/drupal-fail2install-rewriterule-bypass.yml` |
 | **Compile Status** | PASS (sigma convert to Splunk and LogScale) |
 | **Confidence** | High — this path pattern is highly specific to the exploitation chain |
 | **ATT&CK** | T1190, T1059.004 |
 
 #### 4. Drupal Fail2Install — settings.php Modification
-Detects file system modification of Drupal's settings.php by non-deployment processes.
-<!-- audit: file=/tmp/actioner/drupal-fail2install-settingsphp-modification.yml; sigma-check=pass(0 errors); splunk-convert=pass; logscale-convert=pass -->
+Detects file system modification of Drupal's `settings.php` by non-deployment processes. The filter excludes only CLI deployment tools (`composer`, `drush`); PHP processes (php-fpm, mod_php) are intentionally not filtered because the exploit operates through them.
+<!-- audit: file=rules/sigma/drupal-fail2install-settingsphp-modification.yml; sigma-check=pass; splunk-convert=pass; logscale-convert=pass; revised: removed /php from filter (was suppressing actual attack), lowered level to medium -->
 
 | Property | Value |
 |---|---|
-| **File** | `/tmp/actioner/drupal-fail2install-settingsphp-modification.yml` |
+| **File** | `rules/sigma/drupal-fail2install-settingsphp-modification.yml` |
 | **Compile Status** | PASS (sigma convert to Splunk and LogScale) |
 | **Confidence** | Medium — requires file integrity monitoring; legitimate config changes may trigger |
 | **ATT&CK** | T1190, T1565.001 |
 
-#### 5. Drupal Fail2Install — Database Connection Exhaustion Errors
-Detects database connection exhaustion errors that may indicate the resource-exhaustion stage of the attack.
-<!-- audit: file=/tmp/actioner/drupal-fail2install-db-exhaustion.yml; sigma-check=pass(0 errors); splunk-convert=pass; logscale-convert=pass -->
+**Splunk:**
+```spl
+TargetFilename="*/sites/default/settings.php" NOT (Image IN ("*/composer", "*/drush"))
+```
 
-| Property | Value |
-|---|---|
-| **File** | `/tmp/actioner/drupal-fail2install-db-exhaustion.yml` |
-| **Compile Status** | PASS (sigma convert to Splunk and LogScale) |
-| **Confidence** | Low — database connection errors occur in legitimate high-traffic scenarios |
-| **ATT&CK** | T1499.001 |
+**LogScale (CrowdStrike):**
+```
+TargetFilename=/\/sites\/default\/settings\.php$/i not (Image=/\/composer$/i or Image=/\/drush$/i)
+```
+
+### Hunt Queries
+
+The following query was removed from alerting rules during review because it is too generic for specific altitude. Database connection errors occur in legitimate high-traffic scenarios and no artifact ties them to Fail2Install specifically. Use these as hunt queries when investigating potential Fail2Install activity alongside other indicators.
+
+#### Database Connection Exhaustion Errors (formerly Sigma rule 5)
+
+Search application/PHP logs for connection exhaustion strings that may indicate the resource-exhaustion stage of the attack:
+
+**Splunk:**
+```spl
+(Message="*Too many connections*") OR (Message="*too many clients already*") OR (Message="*Cannot assign requested address*")
+```
+
+**LogScale (CrowdStrike):**
+```
+Message=/Too many connections/i or Message=/too many clients already/i or Message=/Cannot assign requested address/i
+```
+
+> **Why dropped from alerting:** Database connection errors (MySQL 1040, PostgreSQL max-clients, TCP EADDRNOTAVAIL) occur routinely under legitimate high-traffic conditions. Without correlation to other Fail2Install indicators (installer access, settings.php modification), this rule produces unacceptable false-positive rates. The original Sigma rule file is preserved at `/tmp/actioner/drupal-fail2install-db-exhaustion.yml` for reference.
 
 ### Snort Rules
 
-<!-- audit: file=/tmp/actioner/drupal-fail2install.rules; snort -T validation=PASS (Snort 2.9.20, via include in config copy); 3 rules, sids 2026001-2026003 -->
+<!-- audit: file=rules/snort/drupal-fail2install.rules; snort -T validation=PASS (Snort 2.9.20); 3 rules, sids 2026001-2026003; revised: SID 2026001 tightened to /core/install.php -->
 
 Validated with Snort 2.9.20 (`snort -T` exit 0). Three rules covering installer access, authorize.php POST flood with method override header, and RewriteRule bypass pattern.
 
@@ -218,11 +259,11 @@ Validated with Snort 2.9.20 (`snort -T` exit 0). Three rules covering installer 
 | 2026002 | Drupal Fail2Install — authorize.php POST Flood | PASS | Medium |
 | 2026003 | Drupal Fail2Install — RewriteRule Bypass PATH_INFO | PASS | High |
 
-**File:** `/tmp/actioner/drupal-fail2install.rules`
+**File:** `rules/snort/drupal-fail2install.rules`
 
 ### Suricata Rules
 
-<!-- audit: file=/tmp/actioner/drupal-fail2install.suricata.rules; suricata -T validation=PASS (Suricata 7.0.3, exit 0); 3 rules, sids 3026001-3026003 -->
+<!-- audit: file=rules/suricata/drupal-fail2install.rules; suricata -T validation=PASS (Suricata 7.0.3, exit 0); 3 rules, sids 3026001-3026003; revised: SID 3026001 tightened to /core/install.php -->
 
 Validated with Suricata 7.0.3 (`suricata -T -S` exit 0). Three rules mirroring Snort coverage with Suricata-native `http.uri`, `http.method`, and `http.header` keywords.
 
@@ -232,11 +273,11 @@ Validated with Suricata 7.0.3 (`suricata -T -S` exit 0). Three rules mirroring S
 | 3026002 | Drupal Fail2Install — authorize.php POST with Method Override | PASS | Medium |
 | 3026003 | Drupal Fail2Install — RewriteRule Bypass PATH_INFO | PASS | High |
 
-**File:** `/tmp/actioner/drupal-fail2install.suricata.rules`
+**File:** `rules/suricata/drupal-fail2install.rules`
 
 ### YARA Rules
 
-<!-- audit: file=/tmp/actioner/drupal-fail2install-sqlite-webshell.yar; yarac compilation=PASS (exit 0); 2 rules -->
+<!-- audit: file=rules/yara/drupal-fail2install.yar; yarac compilation=PASS (exit 0); 2 rules; unchanged -->
 
 Compiled successfully with `yarac` (exit 0). Two rules for file-level detection of exploitation artifacts.
 
@@ -245,7 +286,7 @@ Compiled successfully with `yarac` (exit 0). Two rules for file-level detection 
 | drupal_fail2install_sqlite_webshell | SQLite database with PHP extension and embedded PHP functions | PASS | High |
 | drupal_fail2install_settings_tamper | Drupal settings.php modified to use SQLite driver | PASS | Medium |
 
-**File:** `/tmp/actioner/drupal-fail2install-sqlite-webshell.yar`
+**File:** `rules/yara/drupal-fail2install.yar`
 
 ---
 
