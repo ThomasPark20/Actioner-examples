@@ -1,7 +1,7 @@
 # TrojanPony Campaign / MopsStealer Supply Chain Attack
 
 **Date:** 2026-12-01
-**Status:** DRAFT
+**Status:** FINAL
 **TLP:** CLEAR
 **Author:** Actioner Research Agent
 
@@ -131,7 +131,7 @@ Communication uses TCP port 406 (WebSocket) and TCP port 408 (`GET /task/<id>`).
 - `mopsteam[.]cc` (C2 domain)
 - `moooooooooooops[.]cv` (C2 domain)
 - `promptreel.xo[.]je` (payload host)
-- `*.duckdns[.]org` (fallback C2, 64 subdomains)
+- `*.duckdns[.]org` (fallback C2, 64 subdomains; full list available in the AIR Research Lab report [2])
 - TCP port 406 (WebSocket C2)
 - TCP port 408 (task retrieval C2, path `/task/<id>`)
 
@@ -143,11 +143,13 @@ Communication uses TCP port 406 (WebSocket) and TCP port 408 (`GET /task/<id>`).
 - **Mutex:** `Global\RuntimeBrokerAds`
 - **Registry:** `HKCU\Software\WinRAR\Libs`
 - **Registry:** `HKCU\Software\Microsoft\EventSystem` value `System`
-- **Defender alert:** `Trojan:Win64/DLLHijack.MK!MTB`
+- **Defender alert:** `Trojan:Win64/DLLHijack.MK!MTB` (detection name referenced in AIR Research Lab report [2])
 
 ### Renamed GUP.exe Filenames
 
-`vibecodecalc.exe`, `council-worker.exe`, `RightForm.exe`, `leonida.exe`, `cargo_helper.exe`, `config_setup.exe`, `setup_tool.exe`, `cmake_config_tool.exe`, `header_test.exe`, `compile_check.exe`, `webrtc_test.exe`, `node_setup.exe`, `env_check.exe`, `build_helper.exe`, `ratchetui.exe`, `humanizer.exe`, `book-to-skill-ui.exe`
+`vibecodecalc.exe`, `council-worker.exe`, `RightForm.exe`, `leonida.exe`, `cargo_helper.exe`, `cmake_config_tool.exe`, `ratchetui.exe`, `humanizer.exe`, `book-to-skill-ui.exe`
+
+Additional generic names observed but excluded from detection rules due to false-positive risk on developer machines: `config_setup.exe`, `setup_tool.exe`, `header_test.exe`, `compile_check.exe`, `webrtc_test.exe`, `node_setup.exe`, `env_check.exe`, `build_helper.exe`
 
 ### Scheduled Task Names
 
@@ -172,16 +174,15 @@ Communication uses TCP port 406 (WebSocket) and TCP port 408 (`GET /task/<id>`).
 | DLL Side-Loading | T1574.002 | Malicious libcurl.dll loaded by signed Notepad++ GUP.exe |
 | Scheduled Task/Job: Scheduled Task | T1053.005 | Four disguised scheduled tasks for persistence |
 | Impair Defenses: Disable or Modify Tools | T1562.001 | Defender exclusion paths added via PowerShell; AMSI patching |
-| Abuse Elevation Control Mechanism: Bypass UAC | T1548.002 | UAC bypass for privilege escalation |
+| Abuse Elevation Control Mechanism: Bypass UAC | T1548.002 | UAC bypass for privilege escalation (reported but unconfirmed; specific bypass method not documented in available sources) |
 | Command and Scripting Interpreter: PowerShell | T1059.001 | Hidden PowerShell for defense evasion |
 | Masquerading: Match Legitimate Name or Location | T1036.005 | RuntimeBroker.exe in ProgramData mimicking System32 binary |
 | Modify Registry | T1112 | WinRAR\Libs and EventSystem registry keys |
 | Ingress Tool Transfer | T1105 | Downloading additional stealer modules from C2 |
 | Credentials from Password Stores | T1555 | Credential and token theft |
 | Unsecured Credentials: Credentials in Files | T1552.001 | CI/CD secret exfiltration |
-| Application Layer Protocol | T1071 | C2 over TCP 406/408 with HTTP-like /task/ paths |
+| Application Layer Protocol: Web Protocols | T1071.001 | C2 over TCP 408 with HTTP-like GET /task/ paths |
 | Exfiltration Over Web Service | T1567 | CI secrets exfiltrated to Telegram |
-| Execution through API | T1106 | Mutex creation and process manipulation |
 
 ---
 
@@ -209,11 +210,11 @@ Communication uses TCP port 406 (WebSocket) and TCP port 408 (`GET /task/<id>`).
 
 ### Sigma Rules
 
-#### 1. MopsStealer Defender Exclusion via Hidden PowerShell
-Detects hidden PowerShell adding Defender exclusion paths characteristic of the TrojanPony loader chain.
-<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=medium (behavioral pattern, could match other malware families using same evasion technique) -->
+#### 1. MopsStealer Defender Exclusion via Hidden PowerShell (Behavioral Supplement)
+Detects hidden PowerShell adding Defender exclusion paths characteristic of the TrojanPony loader chain. This is a behavioral pattern that could match other exclusion-abusing malware families.
+<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=medium (behavioral supplement, could match other malware families using same evasion technique) -->
 
-- **File:** `/tmp/actioner/mopsstealer_defender_exclusion.yml`
+- **File:** `rules/sigma/mopsstealer-defender-exclusion.yml`
 - **Compile:** PASS (sigma convert --without-pipeline -t splunk, -t log_scale)
 - **Confidence:** Medium
 

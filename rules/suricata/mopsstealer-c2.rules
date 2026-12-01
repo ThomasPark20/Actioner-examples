@@ -1,0 +1,16 @@
+# Suricata rules for MopsStealer C2 communication
+# Reference: https://air.security/blog-posts/trojanpony
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET 408 (msg:"MALWARE MopsStealer C2 Task Retrieval on TCP/408"; flow:established,to_server; content:"GET "; depth:4; content:"/task/"; distance:0; sid:2026120102; rev:2; classtype:trojan-activity; metadata:created_at 2026_12_01, updated_at 2026_12_01;)
+
+alert dns $HOME_NET any -> any any (msg:"MALWARE MopsStealer C2 Domain mopsikimilie.cc"; dns.query; content:"mopsikimilie.cc"; nocase; endswith; sid:2026120103; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_01, updated_at 2026_12_01;)
+
+alert dns $HOME_NET any -> any any (msg:"MALWARE MopsStealer C2 Domain mopsteam.cc"; dns.query; content:"mopsteam.cc"; nocase; endswith; sid:2026120104; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_01, updated_at 2026_12_01;)
+
+alert dns $HOME_NET any -> any any (msg:"MALWARE MopsStealer C2 Domain moooooooooooops.cv"; dns.query; content:"moooooooooooops.cv"; nocase; endswith; sid:2026120105; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_01, updated_at 2026_12_01;)
+
+alert dns $HOME_NET any -> any any (msg:"MALWARE MopsStealer C2 Domain promptreel.xo.je"; dns.query; content:"promptreel.xo.je"; nocase; endswith; sid:2026120106; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_01, updated_at 2026_12_01;)
+
+alert tcp $HOME_NET any -> 145.63.134.94 any (msg:"MALWARE MopsStealer C2 IP 145.63.134.94"; flow:established,to_server; sid:2026120107; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_01, updated_at 2026_12_01;)
+
+alert tcp $HOME_NET any -> 192.162.199.167 any (msg:"MALWARE MopsStealer C2 IP 192.162.199.167"; flow:established,to_server; sid:2026120108; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_01, updated_at 2026_12_01;)
