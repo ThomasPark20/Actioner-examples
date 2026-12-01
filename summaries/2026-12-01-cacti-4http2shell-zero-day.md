@@ -1,7 +1,7 @@
-# Cacti 4HTTP2SHELL / 4HTTP2ROOT Zero-Day -- Draft Technical Analysis
+# Cacti 4HTTP2SHELL / 4HTTP2ROOT Zero-Day -- Technical Analysis
 
 **Report Date:** 2026-12-01
-**Status:** DRAFT
+**Status:** FINAL
 **TLP:** CLEAR
 **Advisory ID:** GHSA-5x85-g4vc-gq53
 **CVE:** Not Assigned
@@ -145,8 +145,8 @@ Initial exploitation attempts used time-based SQL injection payloads for reconna
 | Valid Accounts: Default Accounts | T1078.001 | Abuse of Cacti guest account for initial access | Stage 1 |
 | Exploitation for Privilege Escalation | T1068 | SQL injection to grant admin realms | Post-exploitation |
 | Server Software Component: Web Shell | T1505.003 | PHP webshell deployment in Cacti web tree | Post-exploitation |
-| Unsecured Credentials: Credentials in Files | T1552.001 | Access to SNMP strings, SSH keys, device credentials stored in Cacti DB | Post-exploitation |
-| Modify System Process | T1543 | Modification of poller_item entries to execute arbitrary commands | Stage 3-4 |
+| Unsecured Credentials | T1552 | Access to SNMP strings, SSH keys, device credentials stored in Cacti DB and `include/config.php` (DB credentials on disk) | Post-exploitation |
+| Scheduled Task/Job: Scheduled Task | T1053.005 | Hijack of Cacti poller scheduled execution to run attacker-controlled commands via modified `poller_item` entries | Stage 3-4 |
 
 ---
 
@@ -180,80 +180,91 @@ Initial exploitation attempts used time-based SQL injection payloads for reconna
 
 ## Detection Rules
 
-### Sigma Rule 1: Cacti 4HTTP2SHELL Web Exploitation Chain - Profile Update Endpoint
+> **Summary:** 5 alerting rules (1 Sigma, 1 Suricata, 1 Snort, 2 YARA). Five lower-signal rules from the draft were demoted to hunt queries below after review determined they matched legitimate Cacti operations or lacked exploit specificity.
 
-Detects POST requests to the `auth_profile.php?action=update_data` injection endpoint.
-<!-- audit: Targets the first stage of the exploitation chain. The endpoint is legitimate but POST to update_data with specific parameters is the most distinctive network indicator available. No payload content inspection -- SQL payload varies. -->
+### Sigma: Cacti 4HTTP2SHELL Web Exploitation Chain - Profile Update Endpoint
+
+Detects POST requests to the `auth_profile.php?action=update_data` injection endpoint (Stage 1 of the exploitation chain). This is the highest-signal web log indicator: the endpoint is legitimate, but POST requests to `update_data` with the `preview_graphs_per_page` parameter from guest or low-privilege sessions are the hallmark of exploitation attempts.
 
 | Attribute | Value |
 |-----------|-------|
-| File | `/tmp/actioner/cacti-4http2shell-web-exploitation-chain.yml` |
-| Compile Status | PASS (sigma convert to Splunk exit 0, LogScale exit 0; sigma check failed only due to network issue fetching MITRE ATT&CK data externally, not rule syntax) |
+| File | `rules/sigma/cacti-4http2shell-web-exploitation-chain.yml` |
+| Compile Status | **PASS** (sigma convert to Splunk exit 0, LogScale exit 0) |
 | Confidence | **Medium** |
+| MITRE ATT&CK | T1190 |
 | Splunk Query | `"cs-uri-query"="*action=update_data*" "cs-uri-stem"="*/auth_profile.php" "cs-method"="POST"` |
 | LogScale Query | `"cs-uri-query"=/action=update_data/i "cs-uri-stem"=/\/auth_profile\.php$/i "cs-method"=/^POST$/i` |
 
-### Sigma Rule 2: Cacti 4HTTP2SHELL - Realtime Graph Endpoint Access
+**Changes from draft:** Removed `service: apache` from logsource (improves portability across Nginx, IIS, and other web servers). Removed `attack.t1059` tag (rule detects the SQLi injection point, not command execution; `attack.t1190` alone is correct).
 
-Detects access to `graph_realtime.php?action=init`, the command execution trigger endpoint.
-<!-- audit: Low confidence because this endpoint has legitimate use by administrators. Useful as a correlated indicator alongside Rule 1 detections. -->
+### Suricata: Cacti 4HTTP2SHELL - Profile Update SQLi (SID 1026001)
 
-| Attribute | Value |
-|-----------|-------|
-| File | `/tmp/actioner/cacti-4http2shell-graph-realtime-access.yml` |
-| Compile Status | PASS (sigma convert to Splunk exit 0, LogScale exit 0) |
-| Confidence | **Low** |
-| Splunk Query | `"cs-uri-stem"="*/graph_realtime.php" "cs-uri-query"="*action=init*"` |
-| LogScale Query | `"cs-uri-stem"=/\/graph_realtime\.php$/i "cs-uri-query"=/action=init/i` |
-
-### Sigma Rule 3: Cacti 4HTTP2SHELL - Suspicious Process Spawned by Web Server
-
-Detects web server or PHP processes spawning shell interpreters or network utilities consistent with popen() command execution.
-<!-- audit: Behavioral rule. Will produce false positives from legitimate CGI scripts and normal Cacti poller operations. Requires tuning per environment. Not specific to 4HTTP2SHELL -- covers general web-to-shell execution. -->
+Highest-signal network rule. Matches POST requests to `/auth_profile.php` with `action=update_data` in the URI and `preview_graphs_per_page` in the request body. Uses `fast_pattern` on `/auth_profile.php` for efficient matching.
 
 | Attribute | Value |
 |-----------|-------|
-| File | `/tmp/actioner/cacti-4http2shell-process-execution.yml` |
-| Compile Status | PASS (sigma convert to Splunk exit 0, LogScale exit 0) |
-| Confidence | **Low** (behavioral) |
-| Splunk Query | `ParentImage IN ("*/apache2", "*/httpd", "*/nginx", "*/php-fpm", "*/php-cgi", "*/php") Image IN ("*/sh", "*/bash", "*/dash", "*/curl", "*/wget", "*/python", "*/python3", "*/perl", "*/nc", "*/ncat", "*/socat", "*/id", "*/whoami", "*/uname")` |
-| LogScale Query | `ParentImage=/\/apache2$/i or ParentImage=/\/httpd$/i or ... Image=/\/sh$/i or Image=/\/bash$/i or ...` (full query in rule file) |
-
-### Suricata Rules: Cacti 4HTTP2SHELL Exploitation Chain
-
-Three rules covering each observable stage of the exploitation chain.
-<!-- audit: HTTP content matching on URI paths and parameters. SID 2026001 (profile update + preview_graphs_per_page body content) is the highest-signal rule. SID 2026002 and 2026003 are low-confidence endpoint-only matches that benefit from correlation. -->
-
-| Attribute | Value |
-|-----------|-------|
-| File | `/tmp/actioner/cacti-4http2shell-suricata.rules` |
-| Rules | SID 2026001 (Profile Update SQLi), SID 2026002 (Graph Realtime Init), SID 2026003 (Graph Preview Reset) |
+| File | `rules/suricata/cacti-4http2shell.rules` |
+| Rules | SID 1026001 (Profile Update SQLi) |
 | Compile Status | **PASS** (suricata -T exit 0, "Configuration provided was successfully loaded") |
-| Confidence | **Medium** (SID 2026001), **Low** (SID 2026002, 2026003) |
+| Confidence | **Medium** |
 
-### Snort Rules: Cacti 4HTTP2SHELL Exploitation Chain
+**Changes from draft:** SID changed from 2026001 to 1026001 (moved from ET reserved range 2000000-2999999 to local SID range). Added `fast_pattern` on `/auth_profile.php`. SIDs 2026002 and 2026003 dropped (see Hunt Queries below).
 
-Three rules mirroring the Suricata coverage for Snort deployments.
-<!-- audit: Equivalent logic to Suricata rules. Validated with snort -T (exit 0). The pidfile suffix error in initial validation was a snort CLI artifact with long filenames, not a rule syntax issue -- resolved by using short filename. -->
+### Snort: Cacti 4HTTP2SHELL - Profile Update SQLi (SID 4002001)
 
-| Attribute | Value |
-|-----------|-------|
-| File | `/tmp/actioner/cacti-4http2shell-snort.rules` |
-| Rules | SID 4002001 (Profile Update SQLi), SID 4002002 (Graph Realtime Init), SID 4002003 (Graph Preview Reset) |
-| Compile Status | **PASS** (snort -T exit 0 with short filename copy) |
-| Confidence | **Medium** (SID 4002001), **Low** (SID 4002002, 4002003) |
-
-### YARA Rules: Cacti 4HTTP2SHELL Post-Exploitation Artifacts
-
-Two rules targeting webshell deployment and poller file tampering.
-<!-- audit: Generic PHP webshell detection scoped by obfuscation indicators. The poller modification rule is Cacti-specific but low confidence due to legitimate poller files potentially matching. Scan against Cacti web directories only. -->
+Equivalent Snort rule for the profile update SQLi injection point. Matches the same POST request pattern as the Suricata rule.
 
 | Attribute | Value |
 |-----------|-------|
-| File | `/tmp/actioner/cacti-4http2shell-webshell.yar` |
-| Rules | `cacti_4http2shell_webshell_indicator`, `cacti_4http2shell_poller_modification` |
+| File | `rules/snort/cacti-4http2shell.rules` |
+| Rules | SID 4002001 (Profile Update SQLi) |
+| Compile Status | **PASS** (snort -T exit 0) |
+| Confidence | **Medium** |
+
+**Changes from draft:** SIDs 4002002 and 4002003 dropped (see Hunt Queries below).
+
+### YARA: Post-Exploitation Artifact Detection (2 rules)
+
+Two rules for host-based scanning of Cacti web directories after suspected compromise.
+
+**Rule 1: `cacti_generic_php_webshell_in_web_directory`** -- Detects generic PHP webshells (eval/assert + obfuscation/base64, or multiple exec functions + obfuscation) in files under 100KB. This is a post-exploitation sweep rule, not specific to the 4HTTP2SHELL payload. Scan against Cacti web directories to find dropped webshells.
+
+**Rule 2: `cacti_4http2shell_poller_modification`** -- Detects tampered Cacti poller files containing legitimate poller markers (`poller_realtime`, `popen(`) alongside injected command-execution or reverse-shell artifacts (`base64_decode(`, `/dev/tcp/`, `mkfifo`, `nc -e`, `bash -i`, unexpected `curl`/`wget`, `eval(`, `assert(`). Requires at least one tamper-specific string in addition to the Cacti markers, preventing false positives on stock `cmd_realtime.php`.
+
+| Attribute | Value |
+|-----------|-------|
+| File | `rules/yara/cacti-4http2shell.yar` |
+| Rules | `cacti_generic_php_webshell_in_web_directory`, `cacti_4http2shell_poller_modification` |
 | Compile Status | **PASS** (yarac exit 0) |
-| Confidence | **Medium** (webshell), **Low** (poller modification) |
+| Confidence | **Low** (webshell -- generic, not 4HTTP2SHELL-specific), **Medium** (poller modification -- now requires tamper-specific indicators) |
+
+**Changes from draft:** Webshell rule retitled from `cacti_4http2shell_webshell_indicator` to `cacti_generic_php_webshell_in_web_directory`; confidence demoted from Medium to Low since it has no Cacti-specific strings. Poller modification rule rewritten: added 11 tamper-specific strings (`base64_decode(`, `/dev/tcp/`, `mkfifo`, `nc -e`, `ncat -e`, `bash -i`, `curl `, `wget `, `eval(`, `assert(`, `preg_replace(`) and changed condition to require at least one tamper indicator alongside the Cacti markers; confidence raised from Low to Medium since stock files no longer match.
+
+### Hunt Queries
+
+The following rules from the draft were removed from the alerting rule set after review. They match legitimate Cacti operations and lack exploit specificity at the "specific" altitude required for alerting rules. They remain useful as hunt queries for threat-hunting workflows or as correlation components alongside the alerting rules above.
+
+**Dropped Sigma Rule: Realtime Graph Endpoint Access** (was Sigma Rule 2)
+- **Why dropped:** Matches every legitimate administrator use of Cacti realtime graphing (`graph_realtime.php?action=init`). No exploit-specific artifact in the request.
+- **Hunt use:** Correlate with Sigma Rule 1 detections. Look for `graph_realtime.php?action=init` requests within 60 seconds of `auth_profile.php?action=update_data` POST requests from the same source IP.
+- **Splunk hunt query:** `"cs-uri-stem"="*/graph_realtime.php" "cs-uri-query"="*action=init*"`
+
+**Dropped Sigma Rule: Suspicious Process Spawned by Web Server** (was Sigma Rule 3)
+- **Why dropped:** Pure TTP/behavioral rule with zero Cacti or 4HTTP2SHELL specificity. Cacti's legitimate poller subsystem routinely spawns `/bin/sh` and other shell interpreters under normal operation, producing high false-positive rates.
+- **Hunt use:** Use in environments where Cacti is confirmed compromised. Filter by time window around known exploitation to reduce noise.
+- **Splunk hunt query:** `ParentImage IN ("*/apache2", "*/httpd", "*/nginx", "*/php-fpm", "*/php-cgi", "*/php") Image IN ("*/sh", "*/bash", "*/dash", "*/curl", "*/wget", "*/python*", "*/perl", "*/nc", "*/ncat", "*/socat")`
+
+**Dropped Suricata SID 2026002: Graph Realtime Init**
+- **Why dropped:** Same as Sigma Rule 2 -- matches routine Cacti realtime graphing. No exploit artifact in the request pattern.
+
+**Dropped Suricata SID 2026003: Graph Preview Reset**
+- **Why dropped:** Matches routine Cacti graph preview navigation (`graph_view.php?action=preview&reset=1`). Every user browsing graphs triggers this.
+
+**Dropped Snort SID 4002002: Graph Realtime Init**
+- **Why dropped:** Same as Suricata SID 2026002.
+
+**Dropped Snort SID 4002003: Graph Preview Reset**
+- **Why dropped:** Same as Suricata SID 2026003.
 
 ---
 
@@ -272,4 +283,4 @@ Two rules targeting webshell deployment and poller file tampering.
 
 ---
 
-*This report was generated in DRAFT mode by an automated CTI analysis pipeline. All detection rules have been syntax-validated against their respective compilers. IOCs from Previdian's enterprise-only feed (attacker IPs, callback domains, User-Agent strings, payload hashes) should be incorporated when available. This report should be reviewed by a human analyst before distribution.*
+*This report was generated by an automated CTI analysis pipeline and reviewed by a critic agent. All 5 detection rules have been syntax-validated against their respective compilers (sigma convert, suricata -T, snort -T, yarac). Five additional draft rules were demoted to hunt queries after review. IOCs from Previdian's enterprise-only feed (attacker IPs, callback domains, User-Agent strings, payload hashes) should be incorporated when available.*
