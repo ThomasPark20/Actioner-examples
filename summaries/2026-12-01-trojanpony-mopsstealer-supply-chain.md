@@ -219,10 +219,10 @@ Detects hidden PowerShell adding Defender exclusion paths characteristic of the 
 - **Confidence:** Medium
 
 #### 2. MopsStealer Scheduled Task Persistence
-Detects creation of the four campaign-specific scheduled task names.
-<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=high (task names are unique campaign IOCs) -->
+Detects creation of the four campaign-specific scheduled task names. Note: this rule covers schtasks.exe command-line invocations only; Task Scheduler API/COM registration (Event ID 4698) is not covered by this rule and should be monitored separately.
+<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=high (task names are unique campaign IOCs, schtasks.exe only) -->
 
-- **File:** `/tmp/actioner/mopsstealer_scheduled_tasks.yml`
+- **File:** `rules/sigma/mopsstealer-scheduled-tasks.yml`
 - **Compile:** PASS (sigma convert --without-pipeline -t splunk, -t log_scale)
 - **Confidence:** High
 
@@ -230,41 +230,41 @@ Detects creation of the four campaign-specific scheduled task names.
 Detects file creation of RuntimeBroker.exe in the MopsStealer-specific ProgramData path.
 <!-- audit: compile=pass(sigma convert splunk+logscale), confidence=high (path is unique to this campaign) -->
 
-- **File:** `/tmp/actioner/mopsstealer_runtimebroker_drop.yml`
+- **File:** `rules/sigma/mopsstealer-runtimebroker-drop.yml`
 - **Compile:** PASS (sigma convert --without-pipeline -t splunk, -t log_scale)
 - **Confidence:** High
 
 #### 4. MopsStealer Registry Indicator Keys
-Detects writes to WinRAR\Libs and EventSystem registry keys used by MopsStealer for configuration.
-<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=medium (WinRAR key may occur with legitimate WinRAR installations) -->
+Detects writes to both WinRAR\Libs AND EventSystem registry keys in the HKCU hive, used by MopsStealer for configuration storage. Requires both selections to match for campaign specificity; individual key writes alone are insufficient.
+<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=low (requires both keys to reduce FPs, but registry events may be temporally separated) -->
 
-- **File:** `/tmp/actioner/mopsstealer_registry_keys.yml`
+- **File:** `rules/sigma/mopsstealer-registry-keys.yml`
 - **Compile:** PASS (sigma convert --without-pipeline -t splunk, -t log_scale)
-- **Confidence:** Medium
+- **Confidence:** Low
 
 #### 5. Notepad++ GUP.exe DLL Side-Loading Outside Program Files
-Detects execution of the GUP.exe binary (by hash) or its known renamed variants outside Notepad++ directories.
-<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=medium (hash-based detection is high, name-based has FP potential for generic names) -->
+Detects execution of the GUP.exe binary (by hash) or its known campaign-specific renamed variants outside Notepad++ directories. Generic developer-tool filenames (setup_tool.exe, build_helper.exe, etc.) have been removed to reduce false positives.
+<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=medium (hash-based detection is high, name-based limited to campaign-specific names) -->
 
-- **File:** `/tmp/actioner/mopsstealer_dll_sideload.yml`
+- **File:** `rules/sigma/mopsstealer-dll-sideload.yml`
 - **Compile:** PASS (sigma convert --without-pipeline -t splunk, -t log_scale)
 - **Confidence:** Medium
 
 #### 6. MopsStealer Mutex Creation
-Detects creation of the Global\RuntimeBrokerAds mutex.
-<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=high (mutex name is unique to MopsStealer) -->
+Detects creation of the Global\RuntimeBrokerAds mutex. Requires Sysmon Event ID 17/18 (CreateMutex) logging to be enabled.
+<!-- audit: compile=pass(sigma convert splunk+logscale), confidence=high (mutex name is unique to MopsStealer, requires Sysmon EID 17/18) -->
 
-- **File:** `/tmp/actioner/mopsstealer_mutex.yml`
+- **File:** `rules/sigma/mopsstealer-mutex.yml`
 - **Compile:** PASS (sigma convert --without-pipeline -t splunk, -t log_scale)
 - **Confidence:** High
 
 ### Suricata Rules
 
-#### 7. MopsStealer C2 Network Detection (8 rules)
-Detects C2 communication via domain lookups, IP connections, and characteristic port/URI patterns.
-<!-- audit: compile=pass(suricata -T), confidence=high (domain/IP IOC-based rules) -->
+#### 7. MopsStealer C2 Network Detection (7 rules, SIDs 2026120102-108)
+Detects C2 communication via domain lookups (4 rules), IP connections (2 rules), and task-retrieval URI pattern on TCP/408 (1 rule). The bare TCP/406 port-match rule (SID 2026120101) was removed as behavioral noise without content or destination constraints. SID 2026120102 uses raw content matching instead of HTTP sticky buffers to ensure firing on non-standard port 408 regardless of protocol auto-detection.
+<!-- audit: compile=pass(suricata -T), confidence=high (domain/IP IOC-based rules; SID 101 dropped, SID 102 rewritten for raw content match) -->
 
-- **File:** `/tmp/actioner/mopsstealer_c2.rules`
+- **File:** `rules/suricata/mopsstealer-c2.rules`
 - **Compile:** PASS (suricata -T -S)
 - **Confidence:** High
 
@@ -274,7 +274,7 @@ Detects C2 communication via domain lookups, IP connections, and characteristic 
 Detects the malicious libcurl.dll loader based on strings, paths, and behavioral indicators.
 <!-- audit: compile=pass(yarac), confidence=high (combination of unique strings and indicators) -->
 
-- **File:** `/tmp/actioner/mopsstealer_loader.yar`
+- **File:** `rules/yara/mopsstealer.yar`
 - **Rule:** MopsStealer_Loader_libcurl_DLL
 - **Compile:** PASS (yarac)
 - **Confidence:** High
@@ -283,19 +283,12 @@ Detects the malicious libcurl.dll loader based on strings, paths, and behavioral
 Detects the MopsStealer stage 2 trojan based on mutex, install path, task names, and C2 domains.
 <!-- audit: compile=pass(yarac), confidence=high (unique string combinations) -->
 
-- **File:** `/tmp/actioner/mopsstealer_loader.yar`
+- **File:** `rules/yara/mopsstealer.yar`
 - **Rule:** MopsStealer_Trojan
 - **Compile:** PASS (yarac)
 - **Confidence:** High
 
-#### 10. MopsStealer_GUP_Renamed
-Detects the legitimate GUP.exe binary when renamed (indicating abuse for side-loading).
-<!-- audit: compile=pass(yarac), confidence=medium (heuristic: GUP strings without GUP.exe filename string) -->
-
-- **File:** `/tmp/actioner/mopsstealer_loader.yar`
-- **Rule:** MopsStealer_GUP_Renamed
-- **Compile:** PASS (yarac)
-- **Confidence:** Medium
+**Dropped: MopsStealer_GUP_Renamed** -- Removed because the rule logic is fundamentally broken. The rule used `not $not_gup_name` to detect GUP.exe renaming, but the binary is unmodified (modifying it breaks the digital signature), so the "GUP.exe" wide string is always present in PE version-info resources, making the condition always false. YARA cannot reliably detect file-on-disk renaming; this detection is handled by the Sigma DLL side-loading rule (rule 5) which matches by process hash.
 
 ---
 
@@ -303,10 +296,11 @@ Detects the legitimate GUP.exe binary when renamed (indicating abuse for side-lo
 
 1. [Hackread: TrojanPony Uses Notepad++ Updater to Deliver MopsStealer](https://hackread.com/trojanpony-notepad-updater-mopsstealer/)
 2. [AIR Research Lab: TrojanPony Campaign Analysis](https://air.security/blog-posts/trojanpony)
-3. [Microsoft Defender Alert: Trojan:Win64/DLLHijack.MK!MTB](https://www.microsoft.com/en-us/wdsi/threats/) -- Referenced Defender detection name from AIR Research Lab report
-4. [MITRE ATT&CK: DLL Side-Loading T1574.002](https://attack.mitre.org/techniques/T1574/002/)
-5. [MITRE ATT&CK: Supply Chain Compromise T1195.002](https://attack.mitre.org/techniques/T1195/002/)
+
+**Note:** Only 2 primary intelligence sources were identified for this campaign. A third independent source could not be located via web search at time of publication. MITRE ATT&CK framework references ([T1574.002](https://attack.mitre.org/techniques/T1574/002/), [T1195.002](https://attack.mitre.org/techniques/T1195/002/)) are used for technique mapping only and are not counted as intelligence sources.
 
 ---
 
-*This report is a DRAFT produced by the Actioner Research Agent. All detection rules have been validated for syntactic correctness. IOCs should be cross-referenced against current threat intelligence feeds before deployment. Rule confidence levels reflect the specificity of the detection logic, not the reliability of the underlying intelligence.*
+*This report was produced by the Actioner Research Agent and reviewed by the Actioner Critic. All detection rules have been validated for syntactic correctness (Sigma: splunk+logscale convert; Suricata: suricata -T; YARA: yarac). IOCs should be cross-referenced against current threat intelligence feeds before deployment. Rule confidence levels reflect the specificity of the detection logic, not the reliability of the underlying intelligence.*
+
+**Rule Summary:** 15 detection rules total (6 Sigma + 7 Suricata + 2 YARA). 2 rules dropped during review (YARA MopsStealer_GUP_Renamed: broken logic; Suricata SID 2026120101: behavioral noise). Confidence spread: 3 high, 3 medium, 1 low (Sigma); 7 high (Suricata); 2 high (YARA).
