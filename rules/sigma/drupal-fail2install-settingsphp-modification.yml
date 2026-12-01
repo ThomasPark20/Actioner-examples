@@ -1,0 +1,28 @@
+title: Drupal Fail2Install - Settings.php Modification
+id: 1605f6da-b135-4c45-95fd-cd2ff4dbc1d3
+status: experimental
+description: Detects modification of Drupal settings.php by the web server process, which may indicate CVE-2026-132165 exploitation where the installer overwrites database configuration.
+references:
+    - https://www.drupal.org/sa-core-2026-017
+    - https://www.stepsecurity.io/blog/fail2install-cve-2026-132165
+author: Actioner Research
+date: 2026-12-01
+tags:
+    - attack.t1190
+    - attack.t1565.001
+    - cve.2026.132165
+logsource:
+    category: file_change
+    product: linux
+detection:
+    selection:
+        TargetFilename|endswith: '/sites/default/settings.php'
+    filter_deploy:
+        Image|endswith:
+            - '/composer'
+            - '/drush'
+    condition: selection and not filter_deploy
+falsepositives:
+    - Legitimate Drupal configuration changes via CLI tools
+    - Deployment automation modifying settings.php
+level: medium

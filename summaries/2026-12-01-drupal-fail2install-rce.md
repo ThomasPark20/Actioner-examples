@@ -1,7 +1,7 @@
 # Drupal "Fail2Install" Pre-Authentication RCE — CVE-2026-132165 & CVE-2026-136716
 
 **Date:** 2026-12-01
-**Status:** DRAFT
+**Status:** FINAL
 **TLP:** CLEAR
 **Severity:** Critical (CVSS 9.8)
 
@@ -111,7 +111,7 @@ Sites in "unusual or incomplete install states" remained vulnerable after the CV
 | Technique | ID | Description |
 |---|---|---|
 | Exploit Public-Facing Application | T1190 | Exploitation of Drupal installer via unauthenticated HTTP requests |
-| Command and Scripting Interpreter: Unix Shell | T1059.004 | PHP code execution via planted SQLite-PHP file |
+| Command and Scripting Interpreter: Unix Shell | T1059.004 | PHP code execution via planted SQLite-PHP file (RewriteRule bypass stage) |
 | Endpoint Denial of Service: OS Exhaustion Flood | T1499.001 | Database connection and TCP port exhaustion to trigger race condition |
 | Stored Data Manipulation | T1565.001 | Modification of settings.php database configuration |
 | Valid Accounts: Default Accounts | T1078.001 | Creation/takeover of Drupal user 1 (superadmin) |
