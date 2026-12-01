@@ -1,0 +1,32 @@
+title: Drupal Fail2Install - Installer Access on Production Site
+id: 9d301985-d8ca-4633-b418-09f2b9b6220c
+status: experimental
+description: Detects HTTP requests to Drupal core install.php which should not be accessible on production sites. Exploitation of CVE-2026-132165 and CVE-2026-136716 requires access to this endpoint.
+references:
+    - https://www.drupal.org/sa-core-2026-017
+    - https://www.drupal.org/sa-core-2026-019
+    - https://www.slcyber.io/research/fail2install-system-limits-pre-auth-rce-drupal
+author: Actioner Research
+date: 2026-12-01
+tags:
+    - attack.t1190
+    - cve.2026.132165
+    - cve.2026.136716
+logsource:
+    category: webserver
+    service: access
+detection:
+    selection:
+        cs-uri-stem|contains: '/core/install.php'
+    filter_assets:
+        cs-uri-stem|contains:
+            - '.css'
+            - '.js'
+            - '.png'
+            - '.jpg'
+            - '.svg'
+    condition: selection and not filter_assets
+falsepositives:
+    - Legitimate Drupal installations or upgrades
+    - Automated site monitoring tools checking install.php
+level: medium

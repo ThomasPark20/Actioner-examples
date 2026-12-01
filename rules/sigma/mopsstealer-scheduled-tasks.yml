@@ -1,0 +1,27 @@
+title: MopsStealer Scheduled Task Persistence
+id: b4d8f2a3-0c5e-4f7b-9a2d-3e6f8b1c4d5a
+status: experimental
+description: Detects creation of scheduled tasks matching MopsStealer persistence task names.
+references:
+    - https://air.security/blog-posts/trojanpony
+    - https://hackread.com/trojanpony-notepad-updater-mopsstealer/
+author: Actioner Research
+date: 2026-12-01
+tags:
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains:
+            - 'SvcRestartTaskWindowsLogins'
+            - 'ProgramDataUpdate'
+            - 'ScheduledDef'
+            - 'MicrosoftUpdaterMachineCore'
+    condition: selection_schtasks
+falsepositives:
+    - Unlikely, task names are specific to this campaign
+level: critical
+# audit: These four scheduled task names are unique to MopsStealer persistence and not used by any known legitimate Windows component.
