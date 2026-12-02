@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:CLEAR
 Date: 2026-12-02
-Version: DRAFT
+Version: 1.1
 
 ## Executive Summary
 
@@ -336,6 +336,8 @@ level: high
 Detects creation of scheduled tasks matching the four specific task names used by MopsStealer for persistence.
 **Status:** compile ✅ compiles · confidence: high
 <!-- audit: sigma check exit 0 (0 errors, 0 issues). sigma convert --without-pipeline -t splunk exit 0. sigma convert --without-pipeline -t log_scale exit 0. Keys on four unique scheduled task names from the AIR report. High confidence: task names like SvcRestartTaskWindowsLogins and MicrosoftUpdaterMachineCore are campaign-specific artifacts not used by legitimate Windows. -->
+<!-- audit: detection gap — this rule fires only on schtasks.exe command-line invocation; COM API-based task creation (e.g., ITaskService) will not be detected. Supplement with Sysmon EventID 1 or Windows Security EventID 4698 for broader coverage. -->
+<!-- revision: added audit note re COM API-based task creation gap per critic -->
 ```yaml
 title: TrojanPony - MopsStealer Persistence Scheduled Tasks
 id: 3c5e7f9a-2b4d-6e8f-a1c3-d5e7f9b0c2d4
@@ -403,7 +405,8 @@ level: critical
 
 Detects registry modifications to `WinRAR\Libs` and `EventSystem` keys used by MopsStealer for configuration storage.
 **Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check exit 0 (0 errors, 0 issues). sigma convert --without-pipeline -t splunk exit 0. sigma convert --without-pipeline -t log_scale exit 0. Medium confidence: the EventSystem key is a legitimate Windows component, so the selection may overlap with benign COM+ operations. The WinRAR\Libs key is more distinctive but only relevant if WinRAR is not installed. -->
+<!-- audit: sigma check exit 0 (0 errors, 0 issues). sigma convert --without-pipeline -t splunk exit 0. sigma convert --without-pipeline -t log_scale exit 0. Medium confidence: WinRAR\Libs is distinctive; EventSystem narrowed to Details='System' to reduce FP from benign COM+ writes. -->
+<!-- revision: split selection into selection_winrar OR (selection_eventsystem AND Details='System') to reduce FP from benign COM+ EventSystem writes per critic -->
 ```yaml
 title: TrojanPony - MopsStealer Registry Indicators
 id: 5e7f9b1c-4d6f-8a0b-c3e5-f7a9b2d4e6f8
@@ -423,11 +426,12 @@ logsource:
     category: registry_set
     product: windows
 detection:
-    selection:
-        TargetObject|contains:
-            - '\Software\WinRAR\Libs'
-            - '\Software\Microsoft\EventSystem'
-    condition: selection
+    selection_winrar:
+        TargetObject|contains: '\Software\WinRAR\Libs'
+    selection_eventsystem:
+        TargetObject|contains: '\Software\Microsoft\EventSystem'
+        Details: 'System'
+    condition: selection_winrar or selection_eventsystem
 falsepositives:
     - Legitimate WinRAR configuration changes (for the WinRAR key)
     - Legitimate COM+ EventSystem operations (for the EventSystem key)
@@ -439,14 +443,15 @@ level: medium
 Detects process execution of RuntimeBroker.exe from the ProgramData path, where the legitimate binary never runs.
 **Status:** compile ✅ compiles · confidence: high
 <!-- audit: sigma check exit 0 (0 errors, 0 issues). sigma convert --without-pipeline -t splunk exit 0. sigma convert --without-pipeline -t log_scale exit 0. Legitimate RuntimeBroker.exe runs only from System32; execution from ProgramData\Windows\Microsoft is a definitive campaign indicator. -->
+<!-- revision: removed erroneous mutex reference from description — rule detects Image path only, not mutex -->
 ```yaml
 title: TrojanPony - MopsStealer RuntimeBroker.exe Process Execution from ProgramData
 id: 6f8a0c2d-5e7f-9b1c-d4f6-a8b0c3e5f7a9
 status: experimental
 description: >
-    Detects process creation associated with MopsStealer by monitoring for the
-    RuntimeBroker.exe executable running from ProgramData with the campaign's
-    known mutex name pattern.
+    Detects process creation of RuntimeBroker.exe running from ProgramData,
+    where the legitimate binary never executes. Used by MopsStealer for
+    persistence via process name masquerading.
 references:
     - https://www.air.security/blog-posts/trojanpony
     - https://hackread.com/trojanpony-notepad-updater-mopsstealer/
@@ -471,12 +476,13 @@ level: critical
 Detects DNS lookups and connections to known MopsStealer C2 domains and non-standard ports.
 **Status:** compile ⚠️ uncompiled (structural check only -- suricata not installed) · confidence: high
 <!-- audit: suricata not installed; structural check only. Rules use standard Suricata syntax with dns and tcp protocols, flow directives, and content matching. SIDs in 2200000+ range per convention. C2 domains from AIR report. -->
+<!-- revision: SIDs 2200003-2200005 rewritten to use dns.query; sticky buffer for correct DNS label matching per critic -->
 ```suricata
 alert tcp $HOME_NET any -> $EXTERNAL_NET 406 (msg:"Actioner - TrojanPony MopsStealer C2 WebSocket on TCP/406"; flow:established,to_server; content:"|47 45 54|"; depth:3; reference:url,www.air.security/blog-posts/trojanpony; classtype:trojan-activity; sid:2200001; rev:1;)
 alert tcp $HOME_NET any -> $EXTERNAL_NET 408 (msg:"Actioner - TrojanPony MopsStealer C2 Task Retrieval on TCP/408"; flow:established,to_server; content:"/task/"; reference:url,www.air.security/blog-posts/trojanpony; classtype:trojan-activity; sid:2200002; rev:1;)
-alert dns $HOME_NET any -> any any (msg:"Actioner - TrojanPony MopsStealer C2 Domain mopsikimilie.cc"; content:"mopsikimilie"; nocase; content:"cc"; distance:0; reference:url,www.air.security/blog-posts/trojanpony; classtype:trojan-activity; sid:2200003; rev:1;)
-alert dns $HOME_NET any -> any any (msg:"Actioner - TrojanPony MopsStealer C2 Domain mopsteam.cc"; content:"mopsteam"; nocase; content:"cc"; distance:0; reference:url,www.air.security/blog-posts/trojanpony; classtype:trojan-activity; sid:2200004; rev:1;)
-alert dns $HOME_NET any -> any any (msg:"Actioner - TrojanPony MopsStealer C2 Domain moooooooooooops.cv"; content:"moooooooooooops"; nocase; content:"cv"; distance:0; reference:url,www.air.security/blog-posts/trojanpony; classtype:trojan-activity; sid:2200005; rev:1;)
+alert dns $HOME_NET any -> any any (msg:"Actioner - TrojanPony MopsStealer C2 Domain mopsikimilie.cc"; dns.query; content:"mopsikimilie.cc"; nocase; reference:url,www.air.security/blog-posts/trojanpony; classtype:trojan-activity; sid:2200003; rev:2;)
+alert dns $HOME_NET any -> any any (msg:"Actioner - TrojanPony MopsStealer C2 Domain mopsteam.cc"; dns.query; content:"mopsteam.cc"; nocase; reference:url,www.air.security/blog-posts/trojanpony; classtype:trojan-activity; sid:2200004; rev:2;)
+alert dns $HOME_NET any -> any any (msg:"Actioner - TrojanPony MopsStealer C2 Domain moooooooooooops.cv"; dns.query; content:"moooooooooooops.cv"; nocase; reference:url,www.air.security/blog-posts/trojanpony; classtype:trojan-activity; sid:2200005; rev:2;)
 ```
 
 ### YARA: TrojanPony MopsStealer Indicators

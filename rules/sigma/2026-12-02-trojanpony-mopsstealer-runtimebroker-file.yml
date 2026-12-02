@@ -1,0 +1,24 @@
+title: TrojanPony - MopsStealer RuntimeBroker.exe in ProgramData
+id: 4d6f8a0b-3c5e-7f9a-b2d4-e6f8a1c3d5e7
+status: experimental
+description: >
+    Detects creation of RuntimeBroker.exe in the ProgramData directory tree, a
+    persistence mechanism used by MopsStealer. The legitimate RuntimeBroker.exe
+    resides in System32, not ProgramData.
+references:
+    - https://www.air.security/blog-posts/trojanpony
+    - https://hackread.com/trojanpony-notepad-updater-mopsstealer/
+author: Actioner
+date: 2026/12/02
+tags:
+    - attack.t1036.005
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|contains: '\ProgramData\Windows\Microsoft\RuntimeBroker.exe'
+    condition: selection
+falsepositives:
+    - Unlikely - RuntimeBroker.exe should not be created in ProgramData
+level: critical
