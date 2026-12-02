@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:CLEAR
 Date: 2026-12-02
-Version: 1.0 (DRAFT)
+Version: 1.1 (REVISED)
 
 ## Executive Summary
 
@@ -181,11 +181,15 @@ grep 'graph_realtime.php' /var/log/apache2/access.log /var/log/httpd/access_log 
 
 ## Detection Rules
 
-Three Sigma rules target the web-accessible exploit chain at the PoC/advisory-specific altitude. Two Suricata and two Snort rules cover the same HTTP patterns at the network layer. All Sigma rules compile and convert to Splunk and CrowdStrike LogScale; Snort and Suricata compilers are not installed, so those rules are structural-only.
+<!-- revision: v1.1 — dropped 3 Realtime Graph RCE rules (Sigma/Suricata/Snort) for excess FP on legitimate graph_realtime.php traffic; fixed Proxy rule (removed POST-only, added preview_graphs_per_page); added POST-body caveats; removed T1505.003 mapping; added bash-log POST caveat. -->
+Two Sigma rules target the web-accessible exploit chain at the PoC/advisory-specific altitude. One Suricata and one Snort rule cover the same HTTP pattern at the network layer. All Sigma rules compile and convert to Splunk and CrowdStrike LogScale; Snort and Suricata compilers are not installed, so those rules are structural-only.
+
+> **Dropped rules (Realtime Graph RCE Trigger):** One Sigma, one Suricata (SID 2200002), and one Snort (SID 2100002) rule that matched any request to `graph_realtime.php` were removed because the endpoint is a legitimate Cacti feature with no distinguishing exploit artifact in the URI; they produced unacceptable false-positive rates.
 
 ### Sigma: Cacti 4HTTP2SHELL Profile Setting SQL Injection
 Detects HTTP requests to `auth_profile.php` with `action=update_data` and `preview_graphs_per_page` -- the initial injection step of the exploit chain.
 **Status:** compile ✅ compiles · confidence: medium
+**Caveat:** POST-based exploitation would place the parameters in the request body, evading the `cs-uri-query` check in standard web-server log formats.
 <!-- audit: sigma check exit 0 (excluding remote tag validators due to network restriction). sigma convert --without-pipeline -t splunk exit 0: "cs-uri-stem"="*auth_profile.php*" "cs-uri-query"="*action=update_data*" "cs-uri-query"="*preview_graphs_per_page*". sigma convert --without-pipeline -t log_scale exit 0. No pipeline fit for webserver category. FP: legitimate profile updates use the same endpoint+action but with numeric values only; the rule does not inspect the value itself in the web log field, so it will fire on all update_data requests targeting this setting. Medium confidence because benign profile changes share the same URI pattern. -->
 ```yaml
 title: Cacti 4HTTP2SHELL Exploit - Malicious Profile Setting Update
