@@ -115,7 +115,6 @@ No file-level IOCs (hashes, dropped files) have been published in available sour
 |-----|-----------|-------------------|
 | T1190 | Exploit Public-Facing Application | Exploitation of Cacti web interface via unauthenticated guest access to trigger second-order SQL injection |
 | T1059.004 | Unix Shell | Command execution via popen() on the Cacti server through modified poller entries |
-| T1505.003 | Web Shell | Potential web shell deployment through arbitrary command execution on the web server |
 | T1078.001 | Valid Accounts: Default Accounts | Abuse of Cacti's guest account for unauthenticated access |
 | T1565.001 | Stored Data Manipulation | SQL injection used to modify poller table entries with malicious commands |
 
@@ -150,8 +149,11 @@ WHERE command NOT LIKE '/usr/bin/%'
 ```
 
 **Check web server access logs for exploitation patterns:**
+
+> **Note:** Standard access log formats (combined, common) record query-string parameters but not POST body parameters. POST-based exploitation will not appear in these grep patterns; check application-level or WAF logs for POST body content.
+
 ```bash
-# Look for the initial setting injection
+# Look for the initial setting injection (GET-based only; POST bodies are not in standard access logs)
 grep -E 'auth_profile\.php.*action=update_data.*preview_graphs_per_page' /var/log/apache2/access.log /var/log/httpd/access_log /var/log/nginx/access.log 2>/dev/null
 
 # Look for graph_realtime.php access from non-authenticated sessions
@@ -226,56 +228,23 @@ falsepositives:
 level: medium
 ```
 
-### Sigma: Cacti 4HTTP2SHELL Realtime Graph RCE Trigger
-Detects requests to `graph_realtime.php`, the final step that triggers command execution via a poisoned poller entry. Broad by design -- scope to Cacti-hosting servers and correlate with the profile-update rule.
-**Status:** compile ✅ compiles · confidence: low
-<!-- audit: sigma check exit 0 (excluding remote tag validators). sigma convert --without-pipeline -t splunk exit 0: "cs-uri-stem"="*graph_realtime.php*". sigma convert --without-pipeline -t log_scale exit 0. Low confidence: graph_realtime.php is a legitimate Cacti endpoint accessed during normal operations; this rule is a hunt anchor, not a standalone alert. Best deployed as part of a correlation with the profile-update and graph_view rules. -->
-```yaml
-title: Cacti 4HTTP2SHELL Exploit - Realtime Graph RCE Trigger
-id: 2d8f4a6b-1c3e-4d7f-8a9b-5e2c6f0d1b3a
-status: experimental
-description: >
-    Detects HTTP requests to graph_realtime.php on a Cacti instance, which is
-    the final step of the 4HTTP2SHELL exploit chain that triggers command
-    execution via a modified poller table entry. When preceded by requests to
-    auth_profile.php and graph_view.php, this completes the unauthenticated
-    RCE chain against Cacti <= 1.2.31 (GHSA-5x85-g4vc-gq53).
-references:
-    - https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html
-    - https://github.com/Cacti/cacti/security/advisories/GHSA-5x85-g4vc-gq53
-    - https://github.com/ekomsSavior/Sad-Girls-0day-Club/tree/main/4http2shell
-    - https://watchtowr.com/intelligence/4http2root-cacti-zero-day-faq/
-author: Actioner
-date: 2026/12/02
-tags:
-    - attack.t1190
-    - attack.t1059.004
-logsource:
-    category: webserver
-detection:
-    selection:
-        cs-uri-stem|contains: 'graph_realtime.php'
-    condition: selection
-falsepositives:
-    - Legitimate Cacti users viewing realtime graphs
-level: low
-```
-
 ### Sigma: Cacti 4HTTP2SHELL Exploit Chain via Proxy
-Detects POST requests to `auth_profile.php` with `action=update_data` in proxy logs -- the write step that stores the SQL injection payload.
+Detects requests to `auth_profile.php` with `action=update_data` and `preview_graphs_per_page` in proxy logs -- the write step that stores the SQL injection payload.
 **Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check exit 0 (excluding remote tag validators). sigma convert --without-pipeline -t splunk exit 0: "cs-method"="POST" "cs-uri-stem"="*auth_profile.php*" "cs-uri-query"="*action=update_data*". sigma convert --without-pipeline -t log_scale exit 0. Medium confidence: legitimate profile saves also POST to this endpoint. The proxy category may need field mapping in some SIEMs (cs-method, cs-uri-stem, cs-uri-query are standard W3C extended log format fields). -->
+**Caveat:** POST-based exploitation would place the parameters in the request body, evading the `cs-uri-query` check in standard proxy log formats.
+<!-- audit: sigma check exit 0 (excluding remote tag validators). sigma convert --without-pipeline -t splunk exit 0. sigma convert --without-pipeline -t log_scale exit 0. Medium confidence: legitimate profile saves use the same endpoint+action but with numeric values only. Revision v1.1: removed POST-only restriction (unpatched endpoint accepts GET); added preview_graphs_per_page to match Rule 1 specificity. -->
 ```yaml
 title: Cacti 4HTTP2SHELL Exploit Chain via Proxy Logs
 id: 9e1b3c5d-7a2f-4e6d-8b0c-3f5a1d9e7c2b
 status: experimental
 description: >
-    Detects the sequential access pattern of the 4HTTP2SHELL exploit chain
-    through proxy logs: a POST to auth_profile.php with update_data action
-    targeting a Cacti instance. This is the write step that stores the SQL
-    injection payload in a user preference. Combined with subsequent requests
-    to graph_view.php and graph_realtime.php, it indicates exploitation of
-    the second-order SQL injection in Cacti <= 1.2.31 (GHSA-5x85-g4vc-gq53).
+    Detects the access pattern of the 4HTTP2SHELL exploit chain through proxy
+    logs: a request to auth_profile.php with update_data action and
+    preview_graphs_per_page parameter targeting a Cacti instance. This is the
+    write step that stores the SQL injection payload in a user preference.
+    Combined with subsequent requests to graph_view.php, it indicates
+    exploitation of the second-order SQL injection in Cacti <= 1.2.31
+    (GHSA-5x85-g4vc-gq53).
 references:
     - https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html
     - https://github.com/Cacti/cacti/security/advisories/GHSA-5x85-g4vc-gq53
@@ -289,22 +258,23 @@ tags:
 logsource:
     category: proxy
 detection:
-    selection_method:
-        cs-method: 'POST'
     selection_uri:
         cs-uri-stem|contains: 'auth_profile.php'
     selection_param:
-        cs-uri-query|contains: 'action=update_data'
-    condition: selection_method and selection_uri and selection_param
+        cs-uri-query|contains|all:
+            - 'action=update_data'
+            - 'preview_graphs_per_page'
+    condition: selection_uri and selection_param
 falsepositives:
-    - Legitimate Cacti profile setting updates via POST requests
+    - Legitimate Cacti profile setting updates that include the preview_graphs_per_page parameter
 level: medium
 ```
 
-### Suricata: Cacti 4HTTP2SHELL Profile SQLi and Realtime RCE Trigger
-Two rules: the first detects the profile-setting injection request with all three URI markers; the second detects access to the RCE trigger endpoint.
-**Status:** compile ⚠️ uncompiled (structural check only -- suricata not installed) · confidence: medium / low
-<!-- audit: suricata binary not found; structural review only. Rule 2200001 uses http.uri sticky buffer with three content matches (auth_profile.php, action=update_data, preview_graphs_per_page). Rule 2200002 uses http.uri with single content match for graph_realtime.php. Both use flow:established,to_server and web-application-attack classtype. SID range 2200001-2200002. -->
+### Suricata: Cacti 4HTTP2SHELL Profile SQLi
+One rule detecting the profile-setting injection request with all three URI markers.
+**Status:** compile ⚠️ uncompiled (structural check only -- suricata not installed) · confidence: medium
+**Caveat:** POST-based exploitation would place the parameters in the request body, evading the `http.uri` content match.
+<!-- audit: suricata binary not found; structural review only. Rule 2200001 uses http.uri sticky buffer with three content matches (auth_profile.php, action=update_data, preview_graphs_per_page). flow:established,to_server and web-application-attack classtype. SID 2200002 (graph_realtime.php) dropped in v1.1 for excess FP. -->
 ```suricata
 alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (
     msg:"Actioner - Cacti 4HTTP2SHELL Profile Setting SQLi (auth_profile.php update_data)";
@@ -316,23 +286,13 @@ alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (
     metadata: author Actioner, created_at 2026-12-02;
     sid:2200001; rev:1;
 )
-
-alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (
-    msg:"Actioner - Cacti 4HTTP2SHELL Realtime Graph RCE Trigger (graph_realtime.php)";
-    flow:established,to_server;
-    http.uri; content:"/graph_realtime.php";
-    classtype:web-application-attack;
-    reference:url,github.com/Cacti/cacti/security/advisories/GHSA-5x85-g4vc-gq53;
-    reference:url,thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html;
-    metadata: author Actioner, created_at 2026-12-02;
-    sid:2200002; rev:1;
-)
 ```
 
-### Snort: Cacti 4HTTP2SHELL Profile SQLi and Realtime RCE Trigger
-Two rules mirroring the Suricata detections using Snort syntax with `http_uri` buffer modifier.
-**Status:** compile ⚠️ uncompiled (structural check only -- snort not installed) · confidence: medium / low
-<!-- audit: snort binary not found; structural review only. Rule 2100001 uses content with http_uri modifier for three URI components. Rule 2100002 uses single content match for graph_realtime.php. Both use flow:established,to_server and web-application-attack classtype. SID range 2100001-2100002. -->
+### Snort: Cacti 4HTTP2SHELL Profile SQLi
+One rule mirroring the Suricata detection using Snort syntax with `http_uri` buffer modifier.
+**Status:** compile ⚠️ uncompiled (structural check only -- snort not installed) · confidence: medium
+**Caveat:** POST-based exploitation would place the parameters in the request body, evading the `http_uri` content match.
+<!-- audit: snort binary not found; structural review only. Rule 2100001 uses content with http_uri modifier for three URI components. flow:established,to_server and web-application-attack classtype. SID 2100002 (graph_realtime.php) dropped in v1.1 for excess FP. -->
 ```snort
 alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (
     msg:"CACTI 4HTTP2SHELL Profile Setting SQLi (auth_profile.php update_data)";
@@ -343,15 +303,6 @@ alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (
     classtype:web-application-attack;
     reference:url,github.com/Cacti/cacti/security/advisories/GHSA-5x85-g4vc-gq53;
     sid:2100001; rev:1;
-)
-
-alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (
-    msg:"CACTI 4HTTP2SHELL Realtime Graph RCE Trigger (graph_realtime.php)";
-    flow:established,to_server;
-    content:"/graph_realtime.php"; http_uri;
-    classtype:web-application-attack;
-    reference:url,github.com/Cacti/cacti/security/advisories/GHSA-5x85-g4vc-gq53;
-    sid:2100002; rev:1;
 )
 ```
 

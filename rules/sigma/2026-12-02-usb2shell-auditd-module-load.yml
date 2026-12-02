@@ -1,0 +1,33 @@
+title: USB Mass Storage Kernel Module Load via Auditd
+id: 7c4a2f18-9b3e-4d5a-8f1c-6e2d0a9b7c3f
+status: experimental
+description: >
+    TTP/behavioral detection: detects loading of usb_storage or uas kernel
+    modules via Linux auditd. Module loading is a universal precondition for
+    CVE-2026-98232 (USB2Shell) but also occurs on every legitimate USB storage
+    connection. Deploy only on systems where USB mass storage is explicitly
+    prohibited (hardened servers, kiosks, locked-down endpoints).
+references:
+    - https://usb2shell.com/
+    - https://thehackernews.com/2026/12/usb2shell-linux-kernel-flaw-lets.html
+    - https://kernel.googlesource.com/pub/scm/linux/security/vulns/%2B/c235e20e44289ffce76b52cadddacecf2ca610cc/cve/published/2026/CVE-2026-98232.mbox
+author: Actioner
+date: 2026/12/02
+tags:
+    - attack.t1200
+    - attack.t1068
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: KERN_MODULE
+        name:
+            - 'usb_storage'
+            - 'uas'
+    condition: selection
+falsepositives:
+    - Legitimate USB mass storage device connections on workstations
+    - System startup loading USB storage modules where USB storage is expected
+    - Any environment where USB drives are routinely used
+level: low

@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:CLEAR
 Date: 2026-12-02
-Version: 1.0 DRAFT
+Version: 1.1
 
 ## Executive Summary
 
@@ -167,6 +167,8 @@ cat /sys/bus/usb/devices/usb*/authorized_default
    - Or your distribution's patched version (Debian DSA-6568-1 / DLA-4850-1; Red Hat backport)
 2. **If immediate patching is not possible:**
    - Block `usb-storage` and `uas` modules: `echo "blacklist usb_storage" >> /etc/modprobe.d/blacklist-usb-storage.conf && echo "blacklist uas" >> /etc/modprobe.d/blacklist-usb-storage.conf`
+   - **Caveat:** Blacklisting is ineffective if the module is compiled built-in (`CONFIG_USB_STORAGE=y`). Verify with: `grep CONFIG_USB_STORAGE /boot/config-$(uname -r)` -- if the value is `y` (not `m`), patching or USB authorization controls are the only mitigations.
+   <!-- revision: added built-in module caveat per critic -->
    - Enable USB device authorization: set `authorized_default=0` on USB host controllers or deploy USBGuard
 
 ### Long-Term Hardening
@@ -179,23 +181,26 @@ cat /sys/bus/usb/devices/usb*/authorized_default
 
 ## Detection Rules
 
-Two Sigma rules detect the kernel module loading that is a prerequisite for exploiting CVE-2026-98232. Both are behavioral: they fire on the conditions that enable exploitation, not on the exploit itself, and should be scoped to systems where USB mass storage is not expected. No network or file-level indicators exist for this vulnerability.
+<!-- revision: rewrote detection intro to state no artifact-level detection is possible; relabeled rules as TTP/behavioral -->
+**No exploit-specific or artifact-level detection is possible for CVE-2026-98232.** The exploit operates entirely in kernel memory during automatic USB enumeration, produces no distinctive log entries, file artifacts, or network traffic, and is indistinguishable from normal USB storage activity at the event level. The two Sigma rules below are TTP/behavioral detections that fire on a universal precondition (USB storage module loading), not on the exploit itself. They are useful **only on systems where USB mass storage is explicitly prohibited** (hardened servers, kiosks, locked-down endpoints). On any system where users routinely plug in USB drives, these rules will produce a high volume of true-positive-but-benign alerts.
 
 ### Sigma: USB Mass Storage Kernel Module Load via Auditd
 
-Detects loading of `usb_storage` or `uas` kernel modules via Linux auditd `KERN_MODULE` events; scope to hardened/server systems to reduce false positives.
-**Status:** compile ✅ compiles · confidence: medium
+<!-- revision: relabeled TTP/behavioral, downgraded confidence to low, Sigma level to low per critic -->
+TTP/behavioral detection: fires on USB storage module loads via auditd, a universal precondition for this exploit that also occurs on every legitimate USB storage connection. Useful only on systems where USB mass storage is explicitly prohibited.
+**Status:** compile ✅ compiles · confidence: low
+**Caveat:** This rule detects normal USB activity; deploy only where USB mass storage policy forbids it.
 <!-- audit: sigma check exit 0 (excluding attacktag — MITRE API unreachable from this environment, tags are valid T1200/T1068). splunk convert exit 0: type="KERN_MODULE" name IN ("usb_storage", "uas"). log_scale convert exit 0. No auditd-specific pipeline available to schema-map. Values are real module names, not defanged. No encoding concerns (string field matching, not numeric). -->
 ```yaml
-title: USB Mass Storage Kernel Module Load via Auditd - CVE-2026-98232
+title: USB Mass Storage Kernel Module Load via Auditd
 id: 7c4a2f18-9b3e-4d5a-8f1c-6e2d0a9b7c3f
 status: experimental
 description: >
-    Detects loading of usb_storage or uas kernel modules via Linux auditd.
-    These modules are prerequisites for exploiting CVE-2026-98232 (USB2Shell),
-    a stack buffer overflow in the SCSI core function scsi_cdl_enable() triggered
-    during automatic USB device enumeration. On hardened systems, kiosks, or
-    servers without legitimate USB storage needs, this is anomalous.
+    TTP/behavioral detection: detects loading of usb_storage or uas kernel
+    modules via Linux auditd. Module loading is a universal precondition for
+    CVE-2026-98232 (USB2Shell) but also occurs on every legitimate USB storage
+    connection. Deploy only on systems where USB mass storage is explicitly
+    prohibited (hardened servers, kiosks, locked-down endpoints).
 references:
     - https://usb2shell.com/
     - https://thehackernews.com/2026/12/usb2shell-linux-kernel-flaw-lets.html
@@ -218,24 +223,28 @@ detection:
 falsepositives:
     - Legitimate USB mass storage device connections on workstations
     - System startup loading USB storage modules where USB storage is expected
-level: medium
+    - Any environment where USB drives are routinely used
+level: low
 ```
 
 ### Sigma: USB Storage Module Load via Modprobe
 
-Detects the kernel's usermode helper invoking `modprobe` to load the USB mass storage driver, as occurs when a USB device is plugged in; scope to systems where USB storage is unexpected.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check exit 0 (excluding attacktag — MITRE API unreachable, tags valid). splunk convert exit 0: Image="*/modprobe" CommandLine IN ("*usb_storage", "*usb-storage", "* uas"). log_scale convert exit 0. process_creation on Linux — no fitting pipeline for schema mapping. CommandLine|endswith " uas" uses leading space to avoid substring FPs (e.g., "acpiphp_ibm_uas"). Values are real, not defanged. -->
+<!-- revision: relabeled TTP/behavioral, downgraded confidence to low, Sigma level to low; added filter for modprobe -r (module removal) FP per critic -->
+TTP/behavioral detection: fires when the kernel invokes `modprobe` to load a USB storage driver, a universal precondition for this exploit that also occurs on every legitimate USB plug-in. Useful only on systems where USB mass storage is explicitly prohibited.
+**Status:** compile ✅ compiles · confidence: low
+**Caveat:** This rule detects normal USB activity; deploy only where USB mass storage policy forbids it. The `CommandLine|endswith: ' uas'` pattern also matches `modprobe -r uas` (module removal); a `filter_removal` condition excludes `-r` and `--remove` invocations.
+<!-- audit: sigma check exit 0 (excluding attacktag — MITRE API unreachable, tags valid). splunk convert exit 0. log_scale convert exit 0. process_creation on Linux — no fitting pipeline for schema mapping. CommandLine|endswith " uas" uses leading space to avoid substring FPs (e.g., "acpiphp_ibm_uas"). Values are real, not defanged. -->
 ```yaml
-title: USB Storage Module Load via Modprobe - CVE-2026-98232
+title: USB Storage Module Load via Modprobe
 id: 3e8b1a4f-7d2c-4e9a-b5f6-1c0d8a3e9b2f
 status: experimental
 description: >
-    Detects the kernel invoking modprobe to load the usb_storage or uas driver
-    modules. When a USB device is plugged in, the kernel calls the usermode helper
-    to load the matching driver. On systems where USB mass storage is not expected,
-    this indicates a device triggering the code path vulnerable to CVE-2026-98232
-    (stack buffer overflow in scsi_cdl_enable during automatic scan).
+    TTP/behavioral detection: detects the kernel invoking modprobe to load the
+    usb_storage or uas driver modules. Module loading is a universal precondition
+    for CVE-2026-98232 (USB2Shell) but also occurs on every legitimate USB storage
+    connection. Deploy only on systems where USB mass storage is explicitly
+    prohibited. A filter excludes modprobe -r/--remove (module removal) to reduce
+    false positives.
 references:
     - https://usb2shell.com/
     - https://thehackernews.com/2026/12/usb2shell-linux-kernel-flaw-lets.html
@@ -256,11 +265,16 @@ detection:
             - 'usb_storage'
             - 'usb-storage'
             - ' uas'
-    condition: selection_process and selection_module
+    filter_removal:
+        CommandLine|contains:
+            - ' -r '
+            - ' --remove '
+    condition: selection_process and selection_module and not filter_removal
 falsepositives:
     - Legitimate USB mass storage device connections
     - System boot or manual module loading for USB storage
-level: medium
+    - Any environment where USB drives are routinely used
+level: low
 ```
 
 ### Snort: N/A
