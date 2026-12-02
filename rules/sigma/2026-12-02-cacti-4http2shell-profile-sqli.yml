@@ -1,0 +1,32 @@
+title: Cacti 4HTTP2SHELL Exploit - Malicious Profile Setting Update
+id: 7c3a1e9f-4b2d-4f8a-9e6c-1d5a3b7f2c8e
+status: experimental
+description: >
+    Detects HTTP requests to auth_profile.php with action=update_data targeting
+    the preview_graphs_per_page parameter, which is the initial step of the
+    4HTTP2SHELL/4HTTP2ROOT exploit chain against Cacti <= 1.2.31
+    (GHSA-5x85-g4vc-gq53). The attacker stores a non-numeric SQL injection
+    payload in a user display setting via the guest account.
+references:
+    - https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html
+    - https://github.com/Cacti/cacti/security/advisories/GHSA-5x85-g4vc-gq53
+    - https://github.com/ekomsSavior/Sad-Girls-0day-Club/tree/main/4http2shell
+    - https://watchtowr.com/intelligence/4http2root-cacti-zero-day-faq/
+author: Actioner
+date: 2026/12/02
+tags:
+    - attack.t1190
+    - attack.t1059.004
+logsource:
+    category: webserver
+detection:
+    selection_uri:
+        cs-uri-stem|contains: 'auth_profile.php'
+    selection_param:
+        cs-uri-query|contains|all:
+            - 'action=update_data'
+            - 'preview_graphs_per_page'
+    condition: selection_uri and selection_param
+falsepositives:
+    - Legitimate Cacti users updating their graph display preferences via the profile settings page
+level: medium
