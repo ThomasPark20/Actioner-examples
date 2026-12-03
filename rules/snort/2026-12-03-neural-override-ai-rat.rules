@@ -1,0 +1,7 @@
+# Neural Override AI-Powered Python RAT - Snort Detection Rule
+# Source: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+# Generated: 2026-12-03
+# Note: Uses Snort 3 sticky buffers (http_header, http_uri) with Snort 2-style comma flow syntax.
+#       Both forms accepted by Snort 3; validate in your deployment.
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT Telegram Bot API C2 Communication"; flow:established,to_server; http_header; content:"api.telegram.org", fast_pattern; http_uri; content:"/bot7122631458:"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created 2026-12-03; sid:2100001; rev:1;)
