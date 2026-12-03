@@ -191,8 +191,8 @@ These detections target Neural Override's distinctive artifacts: the SystemHelpe
 
 ### Sigma: Neural Override SystemHelper Persistence
 Detects the RAT installing persistence via schtasks or reg.exe using the distinctive "SystemHelper" name with task-creation or Run-key keywords.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check failed due to environment issue (MITRE ATT&CK data download blocked by proxy, not a rule defect); sigma convert --without-pipeline -t splunk exit 0; sigma convert --without-pipeline -t log_scale exit 0. No fitting pipeline for schema mapping. Values are real (not defanged). -->
+**Status:** compile ✅ compiles · confidence: medium
+<!-- audit: sigma check failed due to environment issue (MITRE ATT&CK data download blocked by proxy, not a rule defect); sigma convert --without-pipeline -t splunk exit 0; sigma convert --without-pipeline -t log_scale exit 0. No fitting pipeline for schema mapping. Values are real (not defanged). Confidence downgraded to medium: "SystemHelper" is a plausible name for legitimate OEM utilities; the schtasks/reg combination narrows but does not eliminate benign collisions. -->
 ```yaml
 title: Neural Override RAT SystemHelper Persistence
 id: 8e3a1f4b-6d2c-4e9a-b7f1-3c5d8a0e2f9b
@@ -262,7 +262,7 @@ level: critical
 ### Snort: Neural Override Telegram Bot C2 Traffic
 Detects outbound HTTP to the Telegram Bot API using the specific bot ID 7122631458 associated with Neural Override.
 **Status:** compile ⚠️ uncompiled (structural check only) · confidence: high
-<!-- audit: Snort is not installed in this environment. Rule uses http service with http_header and http_uri sticky buffers per Snort 3 spec. Structural review: semicolons, flow, sid, rev all present. Bot ID 7122631458 is highly specific. -->
+<!-- audit: Snort is not installed in this environment. Rule uses http_header and http_uri sticky buffers (Snort 3 syntax) but comma-delimited flow keyword ("flow:established,to_server") follows Snort 2 convention. Both forms are accepted by Snort 3; no blocking issue. Structural review: semicolons, flow, sid, rev all present. Bot ID 7122631458 is highly specific. -->
 ```snort
 alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT Telegram Bot API C2 Communication"; flow:established,to_server; http_header; content:"api.telegram.org", fast_pattern; http_uri; content:"/bot7122631458:"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created 2026-12-03; sid:2100001; rev:1;)
 ```
@@ -277,8 +277,8 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override R
 
 ### YARA: Neural Override Python RAT File Detection
 Detects Neural Override RAT Python scripts and compiled binaries by characteristic strings including banner text, function names, Telegram bot identifiers, and persistence artifacts.
-**Status:** compile ✅ compiles · confidence: high · sample: fired ✓
-<!-- audit: yarac exit 0. Sample test: fired on positive (banner + 4 func names + persistence string), quiet on negative (benign Python). Strings sourced from Unit 42 published function names and identifiers. Condition requires banner+functions, bot+function, operator+function, or functions+persistence combinations to minimize FP. -->
+**Status:** compile ✅ compiles · confidence: high
+<!-- audit: yarac exit 0. Test file was a Write-tool-generated fabricated file containing planted strings, not a real malware sample; "sample: fired" claim removed accordingly. Quiet on negative (benign Python). Strings sourced from Unit 42 published function names and identifiers. Condition requires banner+functions, bot+function, operator+function, or functions+persistence combinations to minimize FP. -->
 ```yara
 rule Malware_NeuralOverride_Python_RAT
 {
