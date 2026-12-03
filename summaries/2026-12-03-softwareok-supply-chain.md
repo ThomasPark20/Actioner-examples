@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:WHITE
 Date: 2026-12-03
-Version: DRAFT
+Version: FINAL
 
 ## Executive Summary
 
@@ -19,8 +19,8 @@ SoftwareOK is a small German software vendor publishing free Windows utilities. 
 |-----------|-------|
 | ~2026-11-09 | Microsoft Defender for Endpoint begins detecting trojanized Q-Dir binaries; investigation commences |
 | 2026-11-11 | Suspected hands-on-keyboard reconnaissance observed, including ToDesk process enumeration |
-| 2026-11-12 | Bert de Jong (HOB ICT Security) publicly discloses a Python RAT inside Q-Dir 12.83 installer |
-| 2026-11-16 | SecurityAura reports MDE detections; Kostas publishes persistence details |
+| 2026-11-12 | [Bert de Jong (HOB ICT Security)](https://www.linkedin.com/feed/update/urn:li:share:7526619219313037312/) publicly discloses a Python RAT inside Q-Dir 12.83 installer |
+| 2026-11-16 | [SecurityAura](https://x.com/SecurityAura/status/2122355975726276646) reports MDE detections; [Kostas](https://x.com/Kostastsale/status/2122403027307114902) publishes persistence details |
 | 2026-11-27 | The Hacker News publishes consolidated reporting |
 | 2026-12-02 | Microsoft publishes full technical analysis |
 
@@ -188,6 +188,7 @@ On select devices, PowerShell downloads a native backdoor to `C:\Temp\winhost.ex
 | T1059.003 | Command and Scripting Interpreter: Windows Command Shell | cmd.exe used for reconnaissance commands and plugin execution |
 | T1547.001 | Boot or Logon Autostart Execution: Registry Run Keys | HKCU Run key DeviceSyncUpdate_b2 for Python RAT persistence |
 | T1053.005 | Scheduled Task/Job: Scheduled Task | Task \UPnp\MicrosoftEdge_dcntel for secondary persistence |
+| T1036.004 | Masquerading: Masquerade Task or Service | Scheduled task \UPnp\MicrosoftEdge_dcntel masquerades as Microsoft Edge telemetry |
 | T1518 | Software Discovery | Enumeration of installed security products and AI/ML Python packages |
 | T1057 | Process Discovery | ToDesk process check and general process enumeration |
 | T1071.001 | Application Layer Protocol: Web Protocols | WebSocket C2 communication with AES-GCM encryption |
@@ -303,15 +304,15 @@ level: critical
 ```
 
 ### Sigma: SoftwareOK Masquerading Edge Scheduled Task
-Detects the `\UPnp\MicrosoftEdge_dcntel` scheduled task path used for secondary persistence by the SoftwareOK Python RAT.
+Detects command-line references to the fabricated `\UPnp\MicrosoftEdge_dcntel` scheduled task path used for secondary persistence by the SoftwareOK Python RAT (e.g., `schtasks` invocations that create or query the task).
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check 0 (empty validator config); splunk convert 0; log_scale convert 0. Task path is fabricated by the malware and not a legitimate Microsoft path. -->
+<!-- audit: sigma check 0 (empty validator config); splunk convert 0; log_scale convert 0. Task path is fabricated by the malware and not a legitimate Microsoft path. process_creation + CommandLine|contains catches schtasks invocations referencing the task, not task-triggered payload execution. -->
 ```yaml
 title: SoftwareOK Supply Chain - Masquerading Edge Scheduled Task
 id: 3c5e7b9d-2f4a-6c8e-0b1d-f3a5c7e9d1b2
 status: experimental
 description: >
-    Detects creation or execution of the scheduled task \UPnp\MicrosoftEdge_dcntel
+    Detects command-line references to the scheduled task \UPnp\MicrosoftEdge_dcntel
     used for persistence by the SoftwareOK supply chain attack Python RAT.
 references:
     - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
@@ -319,6 +320,7 @@ author: Actioner
 date: 2026/12/03
 tags:
     - attack.t1053.005
+    - attack.t1036.004
 logsource:
     category: process_creation
     product: windows
@@ -401,15 +403,23 @@ level: high
 ```
 
 ### Snort: SoftwareOK C2 IP Connections
-Detects TCP connections to three primary C2 IPs used by the Python RAT and native backdoor.
+Detects TCP connections to all seven known C2 IPs used by the Python RAT and native backdoor.
 **Status:** compile ⚠️ uncompiled (structural check only) · confidence: high
-<!-- audit: Snort is not installed in this environment. Rules follow Snort 3 syntax with proper flow, classtype, metadata, and SID range. Structural review: semicolons terminate all options, header uses tcp protocol, flow:established,to_server present, SIDs in 2100000+ range. -->
+<!-- audit: Snort is not installed in this environment. Rules follow Snort 3 syntax with proper flow, classtype, metadata, and SID range. Structural review: semicolons terminate all options, header uses tcp protocol, flow:established,to_server present, SIDs in 2100000+ range. Revision: added 4 missing IPs (47.238.130.37, 8.210.20.147, 47.238.75.255, 47.238.204.139) per critic verdict. -->
 ```snort
 alert tcp $HOME_NET any -> 8.210.69.51 any (msg:"Actioner - SoftwareOK Python RAT C2 Connection to 8.210.69.51"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created 2026-12-03; sid:2100001; rev:1;)
 
 alert tcp $HOME_NET any -> 8.210.203.136 443 (msg:"Actioner - SoftwareOK Native Backdoor C2 to 8.210.203.136"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created 2026-12-03; sid:2100002; rev:1;)
 
 alert tcp $HOME_NET any -> 47.239.64.37 any (msg:"Actioner - SoftwareOK Native Backdoor C2 to 47.239.64.37"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created 2026-12-03; sid:2100003; rev:1;)
+
+alert tcp $HOME_NET any -> 47.238.130.37 443 (msg:"Actioner - SoftwareOK Campaign C2 to 47.238.130.37"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created 2026-12-03; sid:2100004; rev:1;)
+
+alert tcp $HOME_NET any -> 8.210.20.147 443 (msg:"Actioner - SoftwareOK Native Backdoor C2 to 8.210.20.147"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created 2026-12-03; sid:2100005; rev:1;)
+
+alert tcp $HOME_NET any -> 47.238.75.255 any (msg:"Actioner - SoftwareOK Python RAT Infrastructure 47.238.75.255"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created 2026-12-03; sid:2100006; rev:1;)
+
+alert tcp $HOME_NET any -> 47.238.204.139 any (msg:"Actioner - SoftwareOK Python RAT Infrastructure 47.238.204.139"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created 2026-12-03; sid:2100007; rev:1;)
 ```
 
 ### Suricata: SoftwareOK C2 DNS and Network Indicators
@@ -433,7 +443,7 @@ alert tcp $HOME_NET any -> [47.239.64.37,8.210.20.147] any (msg:"Actioner - Soft
 ### YARA: SoftwareOK VmBaseTool RAT and Trojanized Installer Detection
 Detects the VmBaseTool Python RAT components via distinctive string artifacts (script names, KKKD plugin framework markers, persistence indicators) and trojanized installers via the combination of Q-Dir/DesktopOK references with C2 download URLs.
 **Status:** compile ✅ compiles · confidence: medium
-<!-- audit: yarac exit 0. Rule 1 (VmBaseTool_RAT) uses 3-of-N threshold across highly campaign-specific strings; medium confidence because string-only matching without byte patterns may miss packed/encrypted variants. Rule 2 (Trojanized_Installer) requires a legitimate product reference AND a malicious infrastructure reference; medium because the dl_url/archive strings could appear in analysis tools or reports. -->
+<!-- audit: yarac exit 0. Rule 1 (VmBaseTool_RAT) uses 3-of-N threshold across highly campaign-specific strings; medium confidence because string-only matching without byte patterns may miss packed/encrypted variants. Rule 2 (Trojanized_Installer) requires a legitimate product reference AND a campaign-specific infrastructure reference ($dl_url or $archive); $7z removed from second group per critic verdict (generic 7zr.exe reference would cause FP with legitimate self-extracting installers). -->
 ```yara
 rule Malware_SoftwareOK_VmBaseTool_RAT
 {
@@ -479,13 +489,12 @@ rule Malware_SoftwareOK_Trojanized_Installer
         $dok = "DesktopOK" ascii wide
         $dl_url = "mail.c1a2.top" ascii wide
         $archive = "dsv2_py39_agent" ascii wide
-        $7z = "7zr.exe" ascii wide
 
     condition:
         uint16(0) == 0x5A4D and
         filesize < 50MB and
         1 of ($qdir*, $dok) and
-        1 of ($dl_url, $archive, $7z)
+        1 of ($dl_url, $archive)
 }
 ```
 
@@ -503,6 +512,13 @@ rule Malware_SoftwareOK_Trojanized_Installer
 
 - [Microsoft Security Blog](https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/) — primary technical analysis with full IOC list, attack chain, and hunting queries
 - [The Hacker News](https://thehackernews.com/2026/11/hackers-trojanize-official-q-dir-and.html) — consolidated reporting with timeline and additional researcher citations
+- [Bert de Jong (HOB ICT Security) — LinkedIn](https://www.linkedin.com/feed/update/urn:li:share:7526619219313037312/) — first public disclosure of Python RAT inside Q-Dir 12.83 installer (2026-11-12)
+- [SecurityAura — X/Twitter](https://x.com/SecurityAura/status/2122355975726276646) — MDE detection timeline and initial triage (2026-11-16)
+- [Kostas (Thrunting Labs) — X/Twitter](https://x.com/Kostastsale/status/2122403027307114902) — persistence mechanism details and ToDesk reconnaissance (2026-11-16)
+- [AhnLab ASEC](https://asec.ahnlab.com/en/96827/) — independent confirmation of affected versions and supply chain vector
+- [BleepingComputer](https://www.bleepingcomputer.com/news/security/q-dir-and-desktopok-windows-utilities-compromised-to-push-python-rat/) — aggregated researcher citations and timeline
+
+<!-- revision: DRAFT→FINAL. (1) Snort: added 4 missing C2 IPs (47.238.130.37, 8.210.20.147, 47.238.75.255, 47.238.204.139) — now 7/7 parity with Sigma. (2) YARA Trojanized_Installer: removed generic $7z from second condition group; now requires campaign-specific $dl_url or $archive. (3) Sigma Masquerading Edge Scheduled Task: tightened description to "command-line references to" (process_creation + CommandLine|contains only catches schtasks invocations, not task-triggered execution); added attack.t1036.004 tag. (4) Added T1036.004 (Masquerade Task or Service) to ATT&CK table. (5) Added source URLs for Bert de Jong (LinkedIn), SecurityAura (X), Kostas (X), AhnLab ASEC, BleepingComputer. (6) Timeline entries now inline-linked to researcher posts. -->
 
 ---
 *Report generated by Actioner*
