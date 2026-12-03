@@ -1,0 +1,61 @@
+# Neural Override AI-Powered Python RAT - Sigma Detection Rules
+# Source: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+# Generated: 2026-12-03
+
+title: Neural Override RAT SystemHelper Persistence
+id: 8e3a1f4b-6d2c-4e9a-b7f1-3c5d8a0e2f9b
+status: experimental
+description: >
+    Detects the Neural Override RAT installing persistence via scheduled tasks
+    or registry run keys using the distinctive SystemHelper name, as documented
+    by Unit 42.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+author: Actioner
+date: 2026/12/03
+tags:
+    - attack.t1053.005
+    - attack.t1547.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains|all:
+            - 'SystemHelper'
+            - '/create'
+    selection_reg:
+        Image|endswith: '\reg.exe'
+        CommandLine|contains|all:
+            - 'SystemHelper'
+            - 'CurrentVersion\Run'
+    condition: selection_schtasks or selection_reg
+falsepositives:
+    - Legitimate software using the SystemHelper name for scheduled tasks or run keys
+level: medium
+---
+title: Neural Override SCADA Commander Execution
+id: 2b7d9e1a-4f3c-5a8b-c6d0-1e2f3a4b5c6d
+status: experimental
+description: >
+    Detects execution of the Neural Override RATs scada_commander.py module
+    with its distinctive command-line pattern, as reported by Unit 42.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+author: Actioner
+date: 2026/12/03
+tags:
+    - attack.t1059.006
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains|all:
+            - 'scada_commander.py'
+            - '--command'
+    condition: selection
+falsepositives:
+    - Legitimate SCADA administration scripts with similar naming
+level: critical

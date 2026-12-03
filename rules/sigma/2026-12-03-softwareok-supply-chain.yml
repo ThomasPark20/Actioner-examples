@@ -1,0 +1,138 @@
+title: SoftwareOK Supply Chain - Python RAT Execution via Bundled Interpreter
+id: 7a3e1c4f-8b2d-4e5a-9f6c-d1a2b3c4e5f6
+status: experimental
+description: >
+    Detects execution of the VmBaseTool Python RAT via a bundled Python 3.9 interpreter
+    from the DeviceSync directory, as observed in the SoftwareOK supply chain attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+    - https://thehackernews.com/2026/11/hackers-trojanize-official-q-dir-and.html
+author: Actioner
+date: 2026/12/03
+tags:
+    - attack.t1059.006
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_python:
+        Image|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+        CommandLine|contains:
+            - 'py_client_b2_dll.py'
+            - 'py_client_dsv2.py'
+    selection_path:
+        Image|contains: '\DeviceSync\'
+        Image|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+    condition: selection_python or selection_path
+falsepositives:
+    - Legitimate use of a Python interpreter from a DeviceSync directory is highly unlikely
+level: high
+---
+title: SoftwareOK Supply Chain - DeviceSyncUpdate Registry Persistence
+id: 2b4f6a8c-1d3e-5f7b-9a0c-e2d4f6a8b0c1
+status: experimental
+description: >
+    Detects creation of the DeviceSyncUpdate_b2 registry Run key used by the
+    VmBaseTool Python RAT for persistence in the SoftwareOK supply chain attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/03
+tags:
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|contains: 'DeviceSyncUpdate_b2'
+    condition: selection
+falsepositives:
+    - None known - this registry value name is unique to the malware
+level: critical
+---
+title: SoftwareOK Supply Chain - Masquerading Edge Scheduled Task
+id: 3c5e7b9d-2f4a-6c8e-0b1d-f3a5c7e9d1b2
+status: experimental
+description: >
+    Detects command-line references to the scheduled task \UPnp\MicrosoftEdge_dcntel
+    used for persistence by the SoftwareOK supply chain attack Python RAT.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/03
+tags:
+    - attack.t1053.005
+    - attack.t1036.004
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains: '\UPnp\MicrosoftEdge_dcntel'
+    condition: selection
+falsepositives:
+    - None known - this task path is fabricated by the malware
+level: high
+---
+title: SoftwareOK Supply Chain - Native Backdoor File Creation
+id: 4d6f8c0e-3a5b-7d9f-1c2e-a4b6d8f0e2c3
+status: experimental
+description: >
+    Detects creation of the native backdoor executables winhost.exe, backgroundTask.exe,
+    or backgroundTaskHost.exe in paths observed during the SoftwareOK supply chain attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/03
+tags:
+    - attack.t1105
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename:
+            - 'C:\Temp\winhost.exe'
+            - 'C:\Users\Public\backgroundTask.exe'
+            - 'C:\Users\Public\backgroundTaskHost.exe'
+    condition: selection
+falsepositives:
+    - Legitimate software using these exact paths is unlikely but possible for backgroundTaskHost.exe
+level: high
+---
+title: SoftwareOK Supply Chain - C2 Network Connection
+id: 5e7a9d1f-4b6c-8e0a-2d3f-b5c7e9a1d3f4
+status: experimental
+description: >
+    Detects outbound network connections to known C2 IP addresses used in the
+    SoftwareOK supply chain attack by both the Python RAT and native backdoor.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/03
+tags:
+    - attack.t1071.001
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        DestinationIp:
+            - '8.210.69.51'
+            - '47.238.130.37'
+            - '8.210.203.136'
+            - '47.239.64.37'
+            - '8.210.20.147'
+            - '47.238.75.255'
+            - '47.238.204.139'
+        Initiated: 'true'
+    condition: selection
+falsepositives:
+    - Legitimate traffic to these IPs is unlikely but possible as they are cloud-hosted
+level: high
