@@ -241,7 +241,7 @@ These detections target the SoftwareOK supply-chain attack's distinctive artifac
 ### Sigma: Python Execution from DeviceSync Path
 Detects Python interpreter execution from the RAT's distinctive extraction path under ProgramData\Microsoft\DeviceSync.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+<!-- audit: sigma check blocked by proxy (MITRE ATT&CK data 403); sigma convert splunk 0, log_scale 0 — both portable. Path is attacker-created, no legitimate overlap expected. -->
 ```yaml
 title: SoftwareOK Supply Chain - Python Execution from DeviceSync Path
 id: 7a3e1f4c-9b2d-4e5a-8c6f-1d0e3b5a7c9f
@@ -275,7 +275,7 @@ level: critical
 ### Sigma: KKKD PluginHost Process Spawning
 Detects the native backdoor's distinctive plugin worker process names and arguments.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+<!-- audit: sigma check blocked by proxy; sigma convert splunk 0, log_scale 0. KKKD.PluginHost is unique to this campaign with no known benign usage. OR logic covers image name or arg pattern independently. -->
 ```yaml
 title: SoftwareOK Supply Chain - KKKD PluginHost Process
 id: 2b8d4e6a-1c3f-5d7b-9e0a-4f2c6d8b0e1a
@@ -309,7 +309,7 @@ level: critical
 ### Sigma: DeviceSyncUpdate Registry Persistence
 Detects creation of the DeviceSyncUpdate_b2 Run key used for RAT persistence.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+<!-- audit: sigma check blocked by proxy; sigma convert splunk 0, log_scale 0. Value name DeviceSyncUpdate_b2 is campaign-specific. Requires Sysmon EID 13 or equivalent registry monitoring. -->
 ```yaml
 title: SoftwareOK Supply Chain - DeviceSyncUpdate Registry Persistence
 id: 3c9e5f7b-2d4a-6e8c-0f1b-5a3d7c9e1b2f
@@ -338,7 +338,7 @@ level: critical
 ### Sigma: MicrosoftEdge_dcntel Scheduled Task
 Detects creation of the masquerading scheduled task used for RAT persistence.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+<!-- audit: sigma check blocked by proxy; sigma convert splunk 0, log_scale 0. Task name MicrosoftEdge_dcntel is campaign-specific. Requires process_creation logging of schtasks.exe invocations. -->
 ```yaml
 title: SoftwareOK Supply Chain - Masquerading Scheduled Task Persistence
 id: 4d0f6a8c-3e5b-7f9d-1a2c-6b4e8d0f2c3a
