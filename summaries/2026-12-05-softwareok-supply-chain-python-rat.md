@@ -368,9 +368,9 @@ level: high
 ```
 
 ### Sigma: Network Connection to SoftwareOK RAT C2
-Detects outbound connections to the known Python RAT C2 server on its distinctive port.
+Detects outbound connections to known campaign C2 IPs. FP risk: these are Alibaba Cloud IPs that could host other services; pair with host-side indicators for triage.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+<!-- audit: sigma check blocked by proxy; sigma convert splunk 0, log_scale 0. All 7 IPs from Microsoft IOC table. Alibaba Cloud shared hosting means FP on the IP alone is possible — recommend correlation with DeviceSync path or KKKD process detections. Requires Sysmon EID 3 or equivalent. -->
 ```yaml
 title: SoftwareOK Supply Chain - Connection to Python RAT C2
 id: 5e1a7b9d-4f6c-8a0e-2b3d-7c5f9e1a3d4b
@@ -405,9 +405,9 @@ level: high
 ```
 
 ### Snort: DNS Query for SoftwareOK RAT Staging Domain
-Detects DNS queries for the mail.c1a2.top staging domain used to deliver the RAT payload.
+Detects DNS queries for the c1a2.top domain used to deliver the RAT payload.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+<!-- audit: snort -c snort.conf -T (via include) exit 0. Snort 2.9. DNS label-length-encoded content match: |04|c1a2|03|top|00| matches any subdomain of c1a2.top in DNS wire format. -->
 ```snort
 alert udp $HOME_NET any -> any 53 (msg:"Actioner - DNS Query for SoftwareOK RAT Staging Domain c1a2.top"; content:"|04|c1a2|03|top|00|"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; sid:2100010; rev:1;)
 ```
@@ -415,7 +415,7 @@ alert udp $HOME_NET any -> any 53 (msg:"Actioner - DNS Query for SoftwareOK RAT 
 ### Suricata: DNS Query for SoftwareOK RAT Staging Domain
 Detects DNS resolution of the c1a2.top domain used for RAT payload delivery.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+<!-- audit: suricata -T -S exit 0. Suricata 7.0.3. dns.query sticky buffer matches c1a2.top and all subdomains. -->
 ```suricata
 alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query for SoftwareOK RAT Staging Domain c1a2.top"; dns.query; content:"c1a2.top"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created_at 2026-12-05; sid:2200010; rev:1;)
 ```
@@ -423,15 +423,15 @@ alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query for SoftwareOK RAT
 ### Suricata: DNS Query for Cloudfronts Associated Domain
 Detects DNS queries for the cloudfronts.top domain associated with this campaign.
 **Status:** compile ✅ compiles · confidence: medium
-<!-- audit: validation pending -->
+<!-- audit: suricata -T -S exit 0. cloudfronts.top listed as "associated" in Microsoft IOC table, not observed as active C2 — confidence medium. -->
 ```suricata
 alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query for SoftwareOK Associated Domain cloudfronts.top"; dns.query; content:"cloudfronts.top"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created_at 2026-12-05; sid:2200011; rev:1;)
 ```
 
 ### YARA: VmBaseTool Python RAT Strings
 Detects files containing distinctive string combinations from the VmBaseTool/DeviceSync Python RAT.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+**Status:** compile ✅ compiles · confidence: high · sample: fired ✓
+<!-- audit: yarac exit 0. yara fired on pos (source-published strings: VmBaseTool, terminal.exec, plugin.exec, screen.shot, DeviceSyncUpdate_b2, etc.), quiet on neg. 3-of-9 threshold balances coverage vs FP; strings are campaign-unique. -->
 ```yara
 rule Supply_Chain_SoftwareOK_VmBaseTool_RAT
 {
@@ -461,8 +461,8 @@ rule Supply_Chain_SoftwareOK_VmBaseTool_RAT
 
 ### YARA: KKKD Native Backdoor Strings
 Detects files containing distinctive strings from the KKKD native backdoor plugin system.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: validation pending -->
+**Status:** compile ✅ compiles · confidence: high · sample: constructed
+<!-- audit: yarac exit 0. yara fired on constructed pos (MZ header + source-published strings: KKKD.PluginHost, __KKKD_PUBIP__, Plugin_Execute), quiet on neg. PE gate + 2-of-5 threshold; strings are campaign-unique with no known benign overlap. -->
 ```yara
 rule Supply_Chain_SoftwareOK_KKKD_Backdoor
 {
