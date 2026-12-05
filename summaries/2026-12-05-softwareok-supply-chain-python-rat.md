@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:WHITE
 Date: 2026-12-05
-Version: 1.0 (DRAFT)
+Version: 1.1 (FINAL)
 
 ## Executive Summary
 
@@ -367,17 +367,19 @@ falsepositives:
 level: high
 ```
 
-### Sigma: Network Connection to SoftwareOK RAT C2
-Detects outbound connections to known campaign C2 IPs. FP risk: these are Alibaba Cloud IPs that could host other services; pair with host-side indicators for triage.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check blocked by proxy; sigma convert splunk 0, log_scale 0. All 7 IPs from Microsoft IOC table. Alibaba Cloud shared hosting means FP on the IP alone is possible — recommend correlation with DeviceSync path or KKKD process detections. Requires Sysmon EID 3 or equivalent. -->
+### Sigma: Connection to SoftwareOK Campaign C2 Infrastructure
+Detects outbound connections to confirmed campaign C2 IPs on their observed ports. Alibaba Cloud shared-hosting IPs -- pair with host-side indicators for triage.
+**Status:** compile ✅ compiles · confidence: medium
+<!-- audit: sigma check blocked by proxy; sigma convert splunk 0, log_scale 0. 5 confirmed C2 IPs with per-IP port filtering from Microsoft IOC table. Dropped 47.238.75.255 and 47.238.204.139 (associated infrastructure with no confirmed port/protocol). Alibaba Cloud shared hosting means FP on IP+port still possible — recommend correlation with DeviceSync path or KKKD process detections. Requires Sysmon EID 3 or equivalent. -->
+<!-- revision: critic FIX — added DestinationPort per IP (9876/9092 for RAT, 443 for winhost/campaign/bgtask2, 7006/7007 for bgtask1). Dropped 2 associated-infra IPs with no confirmed port. Renamed title. Downgraded confidence high→medium per shared-hosting FP risk. -->
 ```yaml
-title: SoftwareOK Supply Chain - Connection to Python RAT C2
+title: SoftwareOK Supply Chain - Connection to Campaign C2 Infrastructure
 id: 5e1a7b9d-4f6c-8a0e-2b3d-7c5f9e1a3d4b
 status: experimental
 description: >
-    Detects outbound network connections to the known VmBaseTool RAT C2 IP on
-    its distinctive WebSocket port (9876) used in the SoftwareOK supply-chain attack.
+    Detects outbound network connections to confirmed SoftwareOK campaign C2 IPs
+    on their observed ports. Covers the Python RAT WebSocket C2, native backdoor
+    C2, and campaign infrastructure.
 references:
     - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
 author: Actioner
@@ -388,19 +390,33 @@ logsource:
     category: network_connection
     product: windows
 detection:
-    selection:
-        DestinationIp:
-            - '8.210.69.51'
-            - '8.210.203.136'
-            - '8.210.20.147'
-            - '47.238.130.37'
-            - '47.239.64.37'
-            - '47.238.75.255'
-            - '47.238.204.139'
+    selection_rat_c2:
+        DestinationIp: '8.210.69.51'
+        DestinationPort:
+            - 9876
+            - 9092
         Initiated: 'true'
-    condition: selection
+    selection_campaign_c2:
+        DestinationIp: '47.238.130.37'
+        DestinationPort: 443
+        Initiated: 'true'
+    selection_winhost_c2:
+        DestinationIp: '8.210.203.136'
+        DestinationPort: 443
+        Initiated: 'true'
+    selection_bgtask_c2_1:
+        DestinationIp: '47.239.64.37'
+        DestinationPort:
+            - 7006
+            - 7007
+        Initiated: 'true'
+    selection_bgtask_c2_2:
+        DestinationIp: '8.210.20.147'
+        DestinationPort: 443
+        Initiated: 'true'
+    condition: 1 of selection_*
 falsepositives:
-    - Legitimate traffic to these Alibaba Cloud IPs (verify with context)
+    - Legitimate traffic to these Alibaba Cloud IPs on the specified ports (verify with host-side context)
 level: high
 ```
 
@@ -430,8 +446,9 @@ alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query for SoftwareOK Ass
 
 ### YARA: VmBaseTool Python RAT Strings
 Detects files containing distinctive string combinations from the VmBaseTool/DeviceSync Python RAT.
-**Status:** compile ✅ compiles · confidence: high · sample: fired ✓
-<!-- audit: yarac exit 0. yara fired on pos (source-published strings: VmBaseTool, terminal.exec, plugin.exec, screen.shot, DeviceSyncUpdate_b2, etc.), quiet on neg. 3-of-9 threshold balances coverage vs FP; strings are campaign-unique. -->
+**Status:** compile ✅ compiles · confidence: high · sample: constructed
+<!-- audit: yarac exit 0. yara fired on constructed pos (strings from published analysis, not actual malware sample: VmBaseTool, terminal.exec, plugin.exec, screen.shot, DeviceSyncUpdate_b2, etc.), quiet on neg. 3-of-9 threshold balances coverage vs FP; strings are campaign-unique. -->
+<!-- revision: critic FIX — changed "sample: fired" to "sample: constructed"; testing used constructed file from published strings, not actual malware sample. Rule logic unchanged. -->
 ```yara
 rule Supply_Chain_SoftwareOK_VmBaseTool_RAT
 {
