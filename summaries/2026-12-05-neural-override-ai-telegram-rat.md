@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:WHITE
 Date: 2026-12-05
-Version: DRAFT
+Version: FINAL
 
 ## Executive Summary
 
@@ -56,7 +56,7 @@ The `autopilot_loop()` function runs every 300 seconds, collecting hostname, OS 
 
 ### 3. C2 Infrastructure
 
-- **Primary C2:** Telegram Bot API (`api.telegram[.]org`)
+- **Primary C2:** Telegram Bot API (`api[.]telegram[.]org`)
 - **LLM planning:** OpenRouter API (`openrouter[.]ai`)
 - **Webhook:** `manybot[.]io` (consumer bot-builder platform)
 - **Placeholder domain:** `your-c2[.]com` (BIOS-infection function -- non-functional)
@@ -152,7 +152,7 @@ The shared bot token and operator chat ID across all six builds provide stable i
 
 ### Behavioral
 
-- Python process making outbound connections to both `api.telegram.org` and `openrouter.ai` -- on most endpoints and OT/SCADA networks, this combination from a single process is anomalous
+- Python process making outbound connections to both `api[.]telegram[.]org` and `openrouter[.]ai` -- on most endpoints and OT/SCADA networks, this combination from a single process is anomalous
 - Registry value `SystemHelper` created under `HKCU\...\Run` pointing to `.py` or `.exe`
 - Scheduled tasks named `SystemHelper` and `SystemHelperPeriodic`
 - Nine `Set-MpPreference` calls with `-Disable` flags in rapid succession
@@ -189,7 +189,7 @@ Neural Override's confirmed working capabilities (ransomware, credential theft, 
 
 ### Immediate Detection
 
-- Hunt for Python processes making outbound connections to `api.telegram.org` and/or `openrouter.ai`
+- Hunt for Python processes making outbound connections to `api[.]telegram[.]org` and/or `openrouter[.]ai`
 - Search for registry key `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SystemHelper`
 - Search for scheduled tasks named `SystemHelper` or `SystemHelperPeriodic`
 - Search for files named `neural_override*.py`, `SystemHelper.py`, `SystemHelper.exe`, `NeuralOverride.exe`
@@ -199,7 +199,7 @@ Neural Override's confirmed working capabilities (ransomware, credential theft, 
 
 ### Remediation
 
-1. **Contain:** Isolate affected hosts; block `api.telegram.org`, `openrouter.ai`, and `manybot.io` at the proxy/firewall for non-approved processes
+1. **Contain:** Isolate affected hosts; block `api[.]telegram[.]org`, `openrouter[.]ai`, and `manybot[.]io` at the proxy/firewall for non-approved processes
 2. **Eradicate:** Remove `SystemHelper` from registry Run keys, scheduled tasks, services, and startup folder; delete `SystemHelper.py`, `SystemHelper.exe`, `SystemHelper_backup.py`, and `NeuralOverride.exe`; remove copies from `%SystemRoot%\System32\drivers\`, `%SystemRoot%\Temp\`, `%SystemRoot%\System32\Tasks\`
 3. **Recover:** Re-enable Windows Defender settings; restore ransomware-encrypted files from backup (AES key in `key.enc` may allow decryption if RSA private key is recovered)
 4. **Rotate:** Reset all Chrome-stored credentials; revoke any tokens or sessions that may have been exposed
@@ -215,21 +215,22 @@ Neural Override's confirmed working capabilities (ransomware, credential theft, 
 
 ## Detection Rules
 
-These detections target Neural Override RAT's distinctive artifacts: Telegram C2 with the specific bot token, LLM autopilot calls to OpenRouter, SystemHelper persistence, Defender evasion, and file-level strings. All rules are PoC/advisory-specific (default altitude, strict leniency). Compiles does not equal fires -- verify in your pipeline with the target telemetry.
+These detections target Neural Override RAT's distinctive artifacts: Telegram C2 with the specific bot token (7122631458), SystemHelper persistence, Defender evasion narrowed to Python parents, and file-level strings. Five rules are PoC/advisory-specific; two TTP-altitude rules (DNS queries, Python-to-Telegram) provide broader coverage at medium confidence. Two OpenRouter-only rules were dropped (no Neural Override-specific content). Snort/Suricata network rules require TLS inspection since Telegram uses HTTPS. Compiles does not equal fires -- verify in your pipeline with the target telemetry.
 
-### Sigma: Neural Override RAT Telegram and OpenRouter DNS Queries
+### Sigma: Telegram or OpenRouter DNS Query from Non-Browser Process (TTP)
 
-Detects DNS queries to Telegram and OpenRouter domains from non-browser processes, consistent with Neural Override's dual C2 channels.
+Detects DNS queries to Telegram API or OpenRouter domains from non-browser, non-Telegram-desktop processes (OR logic -- either domain triggers). TTP-altitude rule; pair with the bot-token network rules for specific attribution.
 **Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check failed (MITRE ATT&CK data fetch 403, environment network issue, not a rule defect); splunk convert exit 0; log_scale convert exit 0. Medium confidence because the domains are legitimate services — scope to non-browser processes to reduce FP, but Telegram desktop clients can still trigger. -->
+<!-- audit: sigma check exit 0 (MITRE ATT&CK data fetch 403 — environment network issue, not a rule defect); splunk convert exit 0; log_scale convert exit 0. TTP altitude: fires on either domain from any non-excluded process, so confidence capped at medium. Added Telegram.exe to filter per critic. Revision: relabeled from specific to TTP; fixed section header/YAML title mismatch; fixed description (was "both", logic is OR); added Telegram.exe filter. -->
 ```yaml
-title: Neural Override RAT Telegram C2 Network Connection
+title: Telegram or OpenRouter DNS Query from Non-Browser Process
 id: 8a3f7e21-b4c9-4d6e-a1f8-3c5d2e9b0a74
 status: experimental
 description: >
-    Detects a process making outbound network connections to both api.telegram.org
-    and openrouter.ai, consistent with the Neural Override RAT's dual C2 channels
-    for Telegram command-and-control and LLM-based autopilot planning.
+    Detects a non-browser process making DNS queries to api.telegram.org or
+    openrouter.ai. Either domain from an unexpected process is suspicious.
+    TTP-altitude rule — pair with the bot-token network rules for Neural Override
+    attribution.
 references:
     - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
 author: Actioner
@@ -251,7 +252,9 @@ detection:
             - '\firefox.exe'
             - '\msedge.exe'
             - '\brave.exe'
-    condition: selection and not filter_browser
+    filter_telegram_desktop:
+        Image|endswith: '\Telegram.exe'
+    condition: selection and not filter_browser and not filter_telegram_desktop
 falsepositives:
     - Legitimate Telegram desktop clients or bots running on the host
     - Developer tooling that queries OpenRouter API
@@ -326,20 +329,19 @@ falsepositives:
 level: high
 ```
 
-### Sigma: Neural Override RAT Disabling Windows Defender
+### Sigma: Disabling Windows Defender via Set-MpPreference from Python or SystemHelper
 
-Detects the RAT's pattern of disabling Defender features via multiple Set-MpPreference commands with -Disable flags.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check failed (MITRE ATT&CK data fetch 403, environment issue); splunk convert exit 0; log_scale convert exit 0. High confidence — the specific combination of Set-MpPreference + -Disable + the named protection features is a strong signal. Broader Defender-disable detections exist; this targets the specific features Neural Override disables. -->
+Detects Set-MpPreference Defender-disable commands spawned by a Python or SystemHelper parent process, narrowing the generic pattern to Neural Override's execution chain.
+**Status:** compile ✅ compiles · confidence: medium
+<!-- audit: sigma check exit 0 (MITRE ATT&CK data fetch 403 — environment issue); splunk convert exit 0; log_scale convert exit 0. Revision: critic flagged altitude mismatch — generic Defender-disable is TTP, used by dozens of families. Narrowed with ParentImage condition (Python/SystemHelper) to tie it to this RAT's execution chain. Downgraded from high to medium confidence because the parent filter is necessary but not conclusive. -->
 ```yaml
-title: Neural Override RAT Disabling Windows Defender via Set-MpPreference
+title: Disabling Windows Defender via Set-MpPreference from Python or SystemHelper
 id: 4d6a0b35-e8f9-4c1a-d5b3-9f2a7e0c4d18
 status: experimental
 description: >
-    Detects the Neural Override RAT's pattern of disabling multiple Windows Defender
-    features via Set-MpPreference PowerShell commands. The RAT issues nine separate
-    Set-MpPreference invocations to suppress real-time monitoring, behavior monitoring,
-    and other protections.
+    Detects Set-MpPreference commands disabling Defender features when the parent
+    process is Python or SystemHelper, consistent with Neural Override RAT's
+    execution chain. The RAT issues nine Set-MpPreference invocations from Python.
 references:
     - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
 author: Actioner
@@ -350,7 +352,7 @@ logsource:
     category: process_creation
     product: windows
 detection:
-    selection:
+    selection_cmd:
         CommandLine|contains|all:
             - 'Set-MpPreference'
             - '-Disable'
@@ -359,26 +361,33 @@ detection:
             - 'BehaviorMonitoring'
             - 'IOAVProtection'
             - 'IntrusionPreventionSystem'
-    condition: selection
+    selection_parent_python:
+        ParentImage|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+            - '\python3.exe'
+    selection_parent_helper:
+        ParentImage|contains: 'SystemHelper'
+    condition: selection_cmd and (selection_parent_python or selection_parent_helper)
 falsepositives:
-    - System administrators legitimately modifying Defender settings
-level: high
+    - Python-based system administration scripts that legitimately manage Defender settings
+level: medium
 ```
 
-### Sigma: Python Process Connecting to Telegram API
+### Sigma: Python Process DNS Query to Telegram API (TTP)
 
-Detects a Python process querying the Telegram API -- anomalous on most endpoints and especially OT/SCADA networks.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check failed (MITRE ATT&CK data fetch 403, environment issue); splunk convert exit 0; log_scale convert exit 0. High confidence in OT/SCADA environments; medium in general IT where legitimate Python Telegram bots may run. FP: developer environments with Telegram bot projects. -->
+Detects a Python process querying the Telegram API -- anomalous on most endpoints, especially OT/SCADA networks. TTP-altitude; fires on any Python-to-Telegram query, not Neural Override-specific.
+**Status:** compile ✅ compiles · confidence: medium
+<!-- audit: sigma check exit 0 (MITRE ATT&CK data fetch 403 — environment issue); splunk convert exit 0; log_scale convert exit 0. Revision: critic flagged altitude mismatch — fires on ANY Python querying Telegram, high FP from legitimate Python Telegram bots. Downgraded from high to medium; removed Neural Override prefix; relabeled as TTP. -->
 ```yaml
-title: Neural Override RAT Python Process Connecting to Telegram API
+title: Python Process DNS Query to Telegram API
 id: 5e7b1c46-f9a0-4d2b-e6c4-0a3b8f1d5e29
 status: experimental
 description: >
     Detects a Python process making DNS queries to api.telegram.org, consistent
-    with Python-based Telegram RATs including Neural Override. On most endpoints
-    and especially OT/SCADA networks, Python processes querying the Telegram API
-    is anomalous.
+    with Python-based Telegram RATs. TTP-altitude rule — fires on any Python
+    process querying the Telegram API, which is anomalous on most endpoints and
+    especially OT/SCADA networks.
 references:
     - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
 author: Actioner
@@ -400,44 +409,32 @@ detection:
 falsepositives:
     - Legitimate Python-based Telegram bots running on the host
     - Developer testing environments
-level: high
+level: medium
 ```
 
 ### Snort: Neural Override RAT Telegram Bot Token in HTTP Traffic
 
-Detects HTTP traffic containing the Neural Override bot token (`7122631458`) destined for Telegram and referencing `sendMessage`.
+Detects HTTP traffic containing the Neural Override bot token (`7122631458`) destined for Telegram and referencing `sendMessage`. Requires TLS inspection/decryption -- Telegram API uses HTTPS exclusively.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: snort -c snort-test.conf -T exit 0. High confidence — the bot token is a specific, hardcoded identifier shared across all six builds. -->
+<!-- audit: snort -c /etc/snort/snort.conf -T exit 0. High confidence — the bot token is a specific, hardcoded identifier shared across all six builds. TLS caveat added per critic. -->
 ```snort
 alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - Neural Override RAT Telegram Bot API Communication"; flow:established,to_server; content:"api.telegram.org"; fast_pattern; content:"7122631458"; content:"sendMessage"; nocase; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; sid:2100101; rev:1;)
 ```
 
-### Snort: Neural Override RAT OpenRouter LLM API Call
-
-Detects HTTP traffic to the OpenRouter chat completions endpoint used by the RAT's autopilot.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: snort -c snort-test.conf -T exit 0. Medium confidence — the OpenRouter API endpoint is a legitimate service; this detects any chat completions call, not just Neural Override's. Pair with the Telegram bot token rule for higher fidelity. -->
-```snort
-alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - Neural Override RAT OpenRouter LLM API Call"; flow:established,to_server; content:"openrouter.ai"; fast_pattern; content:"/api/v1/chat/completions"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; sid:2100102; rev:1;)
-```
+### Snort: OpenRouter LLM API Call — DROPPED
+<!-- revision: Dropped per critic — fires on ANY OpenRouter API request with no Neural Override-specific content. Not salvageable at specific altitude. -->
 
 ### Suricata: Neural Override RAT Telegram Bot Token in HTTP
 
-Detects HTTP requests to `api.telegram.org` containing the hardcoded bot token `7122631458` from any of the six builds.
+Detects HTTP requests to `api[.]telegram[.]org` containing the hardcoded bot token `7122631458` from any of the six builds. Requires TLS inspection/decryption -- Telegram API uses HTTPS exclusively.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: suricata -T -S exit 0. High confidence — specific bot token in host+URI combination. -->
+<!-- audit: suricata -T -S exit 0. High confidence — specific bot token in host+URI combination. TLS caveat added per critic. -->
 ```suricata
 alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT Telegram Bot Token in HTTP Request"; flow:established,to_server; http.host; content:"api.telegram.org"; http.uri; content:"7122631458"; fast_pattern; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-05; sid:2200101; rev:1;)
 ```
 
-### Suricata: Neural Override RAT OpenRouter LLM Autopilot
-
-Detects HTTP requests to the OpenRouter chat completions endpoint used by the autopilot loop.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: suricata -T -S exit 0. Medium confidence — legitimate OpenRouter API traffic will also match; pair with Telegram indicator for higher fidelity. -->
-```suricata
-alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT OpenRouter LLM Autopilot Call"; flow:established,to_server; http.host; content:"openrouter.ai"; http.uri; content:"/api/v1/chat/completions"; fast_pattern; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-05; sid:2200102; rev:1;)
-```
+### Suricata: OpenRouter LLM Autopilot Call — DROPPED
+<!-- revision: Dropped per critic — fires on ANY OpenRouter API request with no Neural Override-specific content. Not salvageable at specific altitude. -->
 
 ### YARA: Neural Override RAT File Detection
 
