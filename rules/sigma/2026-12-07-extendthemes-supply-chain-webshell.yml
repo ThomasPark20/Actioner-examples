@@ -1,0 +1,25 @@
+title: ExtendThemes Supply Chain - Webshell cache-rebuild.php Access
+id: c3d4e5f6-7a8b-9c0d-1e2f-3a4b5c6d7e8f
+status: experimental
+description: >
+    Detects HTTP requests to cache-rebuild.php inside the wp-object-cache-ext fake plugin
+    directory. This file is a PHP web shell deployed by the ExtendThemes supply chain attack
+    to maintain persistent remote access to compromised WordPress sites. The fake plugin is
+    named "WP Object Cache Extension" (version 1.1.3, claimed author "CachePress Team") and
+    is installed but never activated.
+references:
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    - https://gbhackers.com/wordpress-supply-chain/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1505.003
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-uri-stem|contains: '/wp-object-cache-ext/cache-rebuild.php'
+    condition: selection
+falsepositives:
+    - Legitimate plugin named wp-object-cache-ext (no known legitimate plugin uses this slug)
+level: critical
