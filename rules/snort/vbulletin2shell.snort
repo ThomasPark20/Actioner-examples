@@ -1,0 +1,16 @@
+# Snort rule: CVE-2026-137330 vBulletin2Shell - Exploit POST to contententry_editor
+# Detects POST requests to the vulnerable AJAX render endpoint with serialized PHP
+# object indicators in the payload. The exploit sends a single unauthenticated POST
+# with a PHP gadget chain in attachment settings to achieve RCE.
+
+alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - CVE-2026-137330 vBulletin2Shell Exploit POST to contententry_editor"; flow:established,to_server; content:"POST"; http_method; content:"/ajax/render/contententry_editor"; http_uri; content:"conversation"; http_client_body; content:"settings"; http_client_body; classtype:web-application-attack; reference:cve,2026-137330; reference:url,duartecsantos.github.io/posts/vbulletin2shell/; metadata:author Actioner; sid:2100100; rev:1;)
+
+# Snort rule: CVE-2026-137330 vBulletin2Shell - Routestring bypass
+# Detects the alternate routing parameter that reaches the same vulnerable endpoint.
+
+alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - CVE-2026-137330 vBulletin2Shell Exploit via routestring Parameter"; flow:established,to_server; content:"POST"; http_method; content:"routestring=ajax/render/contententry_editor"; nocase; classtype:web-application-attack; reference:cve,2026-137330; reference:url,duartecsantos.github.io/posts/vbulletin2shell/; metadata:author Actioner; sid:2100101; rev:1;)
+
+# Snort rule: CVE-2026-137330 vBulletin2Shell - Guzzle Gadget Chain in POST body
+# Detects the GuzzleHttp class names from the deserialization gadget chain in HTTP POST bodies.
+
+alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - CVE-2026-137330 vBulletin2Shell GuzzleHttp Gadget Chain in POST Body"; flow:established,to_server; content:"POST"; http_method; content:"GuzzleHttp"; http_client_body; content:"FileCookieJar"; http_client_body; classtype:web-application-attack; reference:cve,2026-137330; reference:url,duartecsantos.github.io/posts/vbulletin2shell/; metadata:author Actioner; sid:2100102; rev:1;)

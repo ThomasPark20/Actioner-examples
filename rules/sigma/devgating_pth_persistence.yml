@@ -1,0 +1,43 @@
+title: DevGating PyPI Malware .pth Persistence File Creation
+id: 3a7e9c12-5d4b-4f8a-b1e6-2c0d7f9a8e3b
+status: experimental
+description: >
+    Detects creation of py_abi2-log.pth persistence files, the py_log2 loader
+    package, or the combination of distutils-precedence.pth with
+    _distutils_hack/__base__.py in Python site-packages directories, consistent
+    with the DevGating PyPI supply chain attack that persists via .pth startup
+    hooks to execute malicious code on every Python interpreter launch, surviving
+    package uninstallation. The distutils-precedence.pth file alone is a
+    legitimate setuptools artifact; only its pairing with __base__.py is
+    malicious.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    - https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html
+    - https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1546.016
+    - attack.t1195.002
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_pth_unique:
+        TargetFilename|contains: 'site-packages'
+        TargetFilename|endswith: 'py_abi2-log.pth'
+    selection_loader:
+        TargetFilename|contains: 'site-packages'
+        TargetFilename|endswith:
+            - 'py_log2/__init__.py'
+            - 'py_log2/__cached__.py'
+    selection_distutils_pth:
+        TargetFilename|contains: 'site-packages'
+        TargetFilename|endswith: 'distutils-precedence.pth'
+    selection_distutils_base:
+        TargetFilename|contains: 'site-packages'
+        TargetFilename|endswith: '_distutils_hack/__base__.py'
+    condition: selection_pth_unique or selection_loader or (selection_distutils_pth and selection_distutils_base)
+falsepositives:
+    - Legitimate setuptools installations create distutils-precedence.pth; the combined detection with __base__.py reduces this to near zero
+level: high

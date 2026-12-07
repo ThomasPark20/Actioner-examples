@@ -1,0 +1,32 @@
+title: vBulletin2Shell CVE-2026-137330 Exploit via Routestring Parameter
+id: 8b4d2f3a-5c6e-4b9f-a01d-2e3f4a5b6c7d
+status: experimental
+description: >
+  Detects HTTP requests to vBulletin containing the routestring parameter set to
+  ajax/render/contententry_editor. The vBulletin routing system allows the target
+  route to be specified via the routestring query parameter or POST body field,
+  bypassing path-based WAF rules. This is an alternate trigger for
+  CVE-2026-137330 (vBulletin2Shell) that defenders must cover alongside the
+  direct URI path.
+references:
+  - https://duartecsantos.github.io/posts/vbulletin2shell/
+  - https://thehackernews.com/2026/12/critical-vbulletin-flaw-gets-public.html
+  - https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell
+author: Actioner
+date: 2026/12/07
+tags:
+  - attack.t1190
+  - attack.t1059.004
+  - cve.2026.137330
+logsource:
+  category: webserver
+  service: access
+detection:
+  selection_query:
+    cs-uri-query|contains: 'routestring=ajax/render/contententry_editor'
+  selection_uri:
+    cs-uri-stem|contains: 'routestring=ajax/render/contententry_editor'
+  condition: selection_query or selection_uri
+falsepositives:
+  - Legitimate vBulletin routing using the routestring parameter for the content editor (uncommon in normal operation)
+level: high

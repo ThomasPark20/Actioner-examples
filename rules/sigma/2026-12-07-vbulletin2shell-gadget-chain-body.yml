@@ -1,0 +1,37 @@
+title: vBulletin2Shell CVE-2026-137330 PHP Object Injection Payload in Request Body
+id: 9c5e3a4b-6d7f-4ca0-b12e-3f4a5b6c7d8e
+status: experimental
+description: >
+  Detects HTTP POST requests to a vBulletin instance where the request body or
+  URI contains serialized PHP object class names from the vBulletin2Shell gadget
+  chain. The exploit injects serialized objects referencing GuzzleHttp classes and
+  vB_Mail_Transport_PhpMailer_Smtp into the attachment settings parameter. These
+  class names in web request logs are strong indicators of CVE-2026-137330
+  exploitation, since they should never appear in normal user input. Requires
+  request body logging (e.g., ModSecurity audit log).
+references:
+  - https://duartecsantos.github.io/posts/vbulletin2shell/
+  - https://thehackernews.com/2026/12/critical-vbulletin-flaw-gets-public.html
+  - https://github.com/evenomn/CVE-2026-137330
+author: Actioner
+date: 2026/12/07
+tags:
+  - attack.t1190
+  - attack.t1059.004
+  - cve.2026.137330
+logsource:
+  category: webserver
+  service: access
+detection:
+  selection_guzzle_cookie:
+    cs-body|contains: 'GuzzleHttp\Cookie\FileCookieJar'
+  selection_guzzle_pump:
+    cs-body|contains: 'GuzzleHttp\Psr7\PumpStream'
+  selection_guzzle_handler:
+    cs-body|contains: 'GuzzleHttp\HandlerStack'
+  selection_vb_mail:
+    cs-body|contains: 'vB_Mail_Transport_PhpMailer_Smtp'
+  condition: 1 of selection_*
+falsepositives:
+  - Very unlikely in web request bodies; these are internal PHP class names
+level: critical

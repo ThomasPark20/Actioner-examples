@@ -1,0 +1,34 @@
+title: Python In-Memory Execution via memfd_create (DevGating)
+id: 9c5f1e3a-8d7b-4a2e-b6c9-0f4d3e8b7a5c
+status: experimental
+description: >
+    Detects Python processes executing from memory-backed file descriptors via
+    memfd_create, a technique used by the DevGating PyPI malware on Linux to
+    execute payloads without writing to disk. The malware creates anonymous
+    copies of python3 and the fetcher script using memfd_create and executes
+    them via /proc/self/fd/.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    - https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html
+    - https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1620
+    - attack.t1059.006
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        Image|contains: '/memfd:'
+    filter_known:
+        ParentImage|endswith:
+            - '/containerd'
+            - '/dockerd'
+            - '/runc'
+    condition: selection and not filter_known
+falsepositives:
+    - Container runtimes and sandboxed applications may use memfd_create legitimately
+    - JIT compilers and some database engines
+level: high
