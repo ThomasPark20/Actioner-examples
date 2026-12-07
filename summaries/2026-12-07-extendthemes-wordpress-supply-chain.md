@@ -4,7 +4,8 @@
 **Status:** FINAL  
 **TLP:** CLEAR  
 **Severity:** Critical  
-**CVE:** None assigned (Wordfence CVSS 5.4 for the XSS vector)
+**CVE:** None assigned  
+**CVSS:** 5.4 (Wordfence, for the XSS entry point alone; operational severity is Critical due to full attack chain: supply chain compromise, admin takeover, web shell, and persistent backdoor)
 
 ---
 
@@ -141,11 +142,11 @@ Poisoned notices are cached in WordPress transients:
 | Kubio AI Page Builder | kubio | <= 2.9.5 | 2.9.5.1 | 80,000+ |
 | Colibri Page Builder | colibri-page-builder | <= 1.0.392 | None confirmed | Part of ~145,000 |
 | Mesmerize Companion | mesmerize-companion | <= 1.6.179 | None confirmed | Part of ~145,000 |
-| One Page Express Companion | flavor | <= 1.6.55 | None confirmed | Part of ~145,000 |
-| Materialis Companion | flavor-flavor | <= 1.3.61 | None confirmed | Part of ~145,000 |
+| One Page Express Companion | one-page-express-companion | <= 1.6.55 | None confirmed | Part of ~145,000 |
+| Materialis Companion | materialis-companion | <= 1.3.61 | None confirmed | Part of ~145,000 |
 | SiteLeads | siteleads | <= 1.3.0 | None confirmed | Part of ~145,000 |
-| iConvert Email Marketer | flavor-flavor | <= 1.2.1 | None confirmed | Part of ~145,000 |
-| iConvert Promoter | flavor-flavor | <= 1.3.0 | None confirmed | Part of ~145,000 |
+| iConvert Email Marketer | iconvert-email-marketer | <= 1.2.1 | None confirmed | Part of ~145,000 |
+| iConvert Promoter | iconvert-promoter | <= 1.3.0 | None confirmed | Part of ~145,000 |
 
 **Note:** Only Kubio had confirmed live exploitation in researcher testing. The four legacy plugins cached the malicious notices but did not display them in testing due to expired date parameters. However, all eight plugins share the same unescaped rendering vulnerability.
 
@@ -156,13 +157,11 @@ Poisoned notices are cached in WordPress transients:
 | Technique | ID | Description |
 |---|---|---|
 | Compromise Software Supply Chain | T1195.002 | Poisoned vendor notification feeds (not plugin code) |
-| Command and Scripting Interpreter: JavaScript | T1059.007 | XSS payload executing JavaScript in admin browser |
+| Command and Scripting Interpreter: JavaScript | T1059.007 | XSS payload executing JavaScript in admin browser via onerror handler |
 | Create Account: Local Account | T1136.001 | Rogue visible and hidden WordPress admin accounts |
-| Server Software Component: Web Shell | T1505.004 | cache-rebuild.php backdoor in fake plugin |
-| Hide Artifacts | T1564 | Must-use plugin hides rogue admin from WordPress UI and Wordfence |
+| Server Software Component: Web Shell | T1505.003 | cache-rebuild.php PHP web shell in fake plugin |
+| Hide Artifacts | T1564 | Must-use plugin hides rogue admin from WordPress UI, Wordfence, and user queries |
 | Exfiltration Over C2 Channel | T1041 | Credentials sent to kiingxross[.]com |
-| Event Triggered Execution | T1546 | onerror handler on broken image tag |
-| Modify Authentication Process | T1556 | mu-plugin alters user queries to hide admin account |
 
 ---
 
