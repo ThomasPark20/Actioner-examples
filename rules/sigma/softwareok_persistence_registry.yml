@@ -1,0 +1,21 @@
+title: SoftwareOK Supply Chain - RAT Persistence via DeviceSyncUpdate_b2 Run Key
+id: f3a5c7d9-4e6b-4a8f-b1c2-9d7e3f5a1b0c
+status: experimental
+description: Detects creation or modification of the DeviceSyncUpdate_b2 registry Run key used by the DeviceSync Python RAT for boot persistence. This covers API-based registry writes (Sysmon EventID 13) that do not spawn a subprocess visible in process_creation logs.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+    - https://asec.ahnlab.com/en/96827/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|endswith: '\Run\DeviceSyncUpdate_b2'
+    condition: selection
+falsepositives:
+    - None known
+level: high

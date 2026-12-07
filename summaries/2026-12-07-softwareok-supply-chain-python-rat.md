@@ -1,7 +1,7 @@
 # SoftwareOK Supply Chain Attack: DeviceSync Python RAT and Native Backdoor
 
 **Date:** 2026-12-07  
-**Status:** DRAFT  
+**Status:** FINAL  
 **TLP:** CLEAR  
 **Sector:** All (widely-used Windows utilities)
 
@@ -328,18 +328,18 @@ falsepositives:
 level: high
 ```
 
-### Sigma: RAT Persistence Mechanisms
+### Sigma: RAT Persistence via Scheduled Task Creation (process_creation)
 
-Detects creation of the DeviceSyncUpdate_b2 registry Run key or the masquerading MicrosoftEdge_dcntel scheduled task.
-<!-- audit: sigma check 0 errors, 0 issues; converts to splunk and log_scale -->
+Detects subprocess-based persistence: creation of the masquerading MicrosoftEdge_dcntel scheduled task or command-line manipulation of the DeviceSyncUpdate_b2 Run key. For API-based Run key writes (the more likely persistence path), see the companion registry_set rule below.
+<!-- audit: sigma convert to splunk succeeds; sigma check skipped (offline MITRE endpoint) -->
 
 **Compile status:** PASS | **Confidence:** HIGH
 
 ```yaml
-title: SoftwareOK Supply Chain - RAT Persistence via Run Key or Scheduled Task
+title: SoftwareOK Supply Chain - RAT Persistence via Scheduled Task Creation
 id: a2f4b8c1-3d7e-4a9f-b5c6-1e8d2f7a3b0c
 status: experimental
-description: Detects persistence mechanisms used by the DeviceSync Python RAT, including the DeviceSyncUpdate_b2 registry Run key and the masquerading MicrosoftEdge_dcntel scheduled task.
+description: Detects process-creation events associated with persistence mechanisms used by the DeviceSync Python RAT, including creation of the masquerading MicrosoftEdge_dcntel scheduled task or subprocess-based manipulation of the DeviceSyncUpdate_b2 registry Run key. For API-based Run key writes (Sysmon EventID 13), see the companion registry_set rule.
 references:
     - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
     - https://asec.ahnlab.com/en/96827/
@@ -357,6 +357,37 @@ detection:
     selection_runkey:
         CommandLine|contains: 'DeviceSyncUpdate_b2'
     condition: selection_schtask or selection_runkey
+falsepositives:
+    - None known
+level: high
+```
+
+### Sigma: RAT Persistence via DeviceSyncUpdate_b2 Registry Run Key (registry_set)
+
+Detects API-based creation or modification of the DeviceSyncUpdate_b2 registry Run key. The RAT likely sets this key via the Windows registry API rather than spawning reg.exe, so a registry_set logsource (Sysmon EventID 13) is required to catch it reliably.
+<!-- audit: sigma convert to splunk succeeds; sigma check skipped (offline MITRE endpoint) -->
+
+**Compile status:** PASS | **Confidence:** HIGH
+
+```yaml
+title: SoftwareOK Supply Chain - RAT Persistence via DeviceSyncUpdate_b2 Run Key
+id: f3a5c7d9-4e6b-4a8f-b1c2-9d7e3f5a1b0c
+status: experimental
+description: Detects creation or modification of the DeviceSyncUpdate_b2 registry Run key used by the DeviceSync Python RAT for boot persistence. This covers API-based registry writes (Sysmon EventID 13) that do not spawn a subprocess visible in process_creation logs.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+    - https://asec.ahnlab.com/en/96827/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|endswith: '\Run\DeviceSyncUpdate_b2'
+    condition: selection
 falsepositives:
     - None known
 level: high
@@ -513,8 +544,7 @@ rule SoftwareOK_DeviceSync_PythonRAT_Agent {
         $task = "MicrosoftEdge_dcntel" ascii wide
         $runkey = "DeviceSyncUpdate_b2" ascii wide
     condition:
-        uint16(0) == 0x5A4D or
-        (3 of ($agent*, $version, $plugin_marker, $path*, $task, $runkey))
+        3 of ($agent*, $version, $plugin_marker, $path*, $task, $runkey)
 }
 
 rule SoftwareOK_NativeBackdoor_Loader {

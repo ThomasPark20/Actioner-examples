@@ -1,0 +1,25 @@
+title: ExtendThemes Supply Chain - DNS Query for C2 Domain kiingxross.com
+id: a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d
+status: experimental
+description: >
+    Detects DNS resolution of kiingxross.com, the command and control domain used in the
+    ExtendThemes WordPress supply chain attack. The domain hosts loader.js, receives C2
+    check-ins, and exfiltrates rogue administrator credentials. Any DNS query for this
+    domain from an internal host is a strong indicator of compromise.
+references:
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    - https://gbhackers.com/wordpress-supply-chain/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1071.001
+    - attack.t1195.002
+logsource:
+    category: dns_query
+detection:
+    selection:
+        QueryName|endswith: 'kiingxross.com'
+    condition: selection
+falsepositives:
+    - Legitimate use of kiingxross.com domain (extremely unlikely given its sole role as C2 infrastructure in this campaign)
+level: high

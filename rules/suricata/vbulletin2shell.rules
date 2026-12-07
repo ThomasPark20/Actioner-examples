@@ -1,0 +1,11 @@
+# Suricata rules: CVE-2026-137330 vBulletin2Shell
+# Detects exploitation of the unauthenticated PHP object injection RCE in vBulletin
+# via the contententry_editor AJAX endpoint, the routestring bypass, and gadget chain indicators.
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - CVE-2026-137330 vBulletin2Shell Exploit POST to contententry_editor"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/ajax/render/contententry_editor"; http.request_body; content:"conversation"; content:"settings"; classtype:web-application-attack; reference:cve,2026-137330; reference:url,duartecsantos.github.io/posts/vbulletin2shell/; metadata:author Actioner, created_at 2026-12-07; sid:2200100; rev:2;)
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - CVE-2026-137330 vBulletin2Shell Exploit via routestring Parameter"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"routestring=ajax/render/contententry_editor"; nocase; classtype:web-application-attack; reference:cve,2026-137330; reference:url,duartecsantos.github.io/posts/vbulletin2shell/; metadata:author Actioner, created_at 2026-12-07; sid:2200101; rev:1;)
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - CVE-2026-137330 vBulletin2Shell Routestring in POST Body"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"routestring=ajax/render/contententry_editor"; nocase; classtype:web-application-attack; reference:cve,2026-137330; reference:url,duartecsantos.github.io/posts/vbulletin2shell/; metadata:author Actioner, created_at 2026-12-07; sid:2200102; rev:1;)
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - CVE-2026-137330 vBulletin2Shell GuzzleHttp Gadget Chain in POST Body"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"GuzzleHttp"; content:"FileCookieJar"; classtype:web-application-attack; reference:cve,2026-137330; reference:url,duartecsantos.github.io/posts/vbulletin2shell/; metadata:author Actioner, created_at 2026-12-07; sid:2200103; rev:2;)

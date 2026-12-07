@@ -1,0 +1,38 @@
+title: Django4Shell - sitecustomize.py or .pth Write Attempt (CVE-2026-124827)
+id: 948db47a-1ef0-4c1e-a783-a7865d3b5aa6
+status: experimental
+description: >
+    Detects creation or modification of sitecustomize.py, usercustomize.py, or
+    .pth files outside standard site-packages directories. These are the
+    post-exploitation RCE targets for CVE-2026-124827 (Django4Shell): GDAL writes
+    a Python startup file that executes on the next interpreter start. This rule
+    monitors file events on Linux hosts. Requires Sysmon for Linux, auditd, or
+    equivalent file-event telemetry.
+references:
+    - https://www.djangoproject.com/weblog/2026/dec/02/security-releases/
+    - https://www.cve.org/CVERecord?id=CVE-2026-124827
+    - https://thehackernews.com/2026/12/new-django4shell-vulnerability-enables.html
+author: Actioner
+date: 2026-12-07
+tags:
+    - attack.t1059.006
+    - attack.t1574
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_sitecustomize:
+        TargetFilename|endswith: '/sitecustomize.py'
+    selection_usercustomize:
+        TargetFilename|endswith: '/usercustomize.py'
+    selection_pth:
+        TargetFilename|endswith: '.pth'
+    filter_sitepackages:
+        TargetFilename|contains:
+            - '/site-packages/'
+            - '/dist-packages/'
+    condition: (selection_sitecustomize or selection_usercustomize or selection_pth) and not filter_sitepackages
+falsepositives:
+    - Virtual environment creation tools writing sitecustomize.py or .pth files
+    - System package managers updating Python startup files
+level: medium

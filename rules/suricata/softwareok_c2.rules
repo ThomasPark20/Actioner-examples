@@ -1,0 +1,32 @@
+# SoftwareOK Supply Chain Attack - Suricata Rules
+# Reference: https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+
+# Python RAT C2 communication to primary WebSocket endpoint
+alert tcp $HOME_NET any -> 8.210.69.51 any (msg:"MALWARE SoftwareOK DeviceSync RAT C2 Communication to 8.210.69.51"; flow:established,to_server; sid:2026120701; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# Python RAT C2 to secondary IP
+alert tcp $HOME_NET any -> 47.238.75.255 any (msg:"MALWARE SoftwareOK DeviceSync RAT Associated C2 47.238.75.255"; flow:established,to_server; sid:2026120702; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# Python RAT C2 to associated IP
+alert tcp $HOME_NET any -> 47.238.204.139 any (msg:"MALWARE SoftwareOK DeviceSync RAT Associated C2 47.238.204.139"; flow:established,to_server; sid:2026120703; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# winhost.exe native backdoor C2
+alert tcp $HOME_NET any -> 8.210.203.136 443 (msg:"MALWARE SoftwareOK Native Backdoor winhost.exe C2"; flow:established,to_server; sid:2026120704; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# backgroundTask.exe native backdoor C2 - primary
+alert tcp $HOME_NET any -> 47.239.64.37 any (msg:"MALWARE SoftwareOK Native Backdoor backgroundTask C2 47.239.64.37"; flow:established,to_server; sid:2026120705; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# backgroundTask.exe native backdoor C2 - secondary
+alert tcp $HOME_NET any -> 8.210.20.147 443 (msg:"MALWARE SoftwareOK Native Backdoor backgroundTask C2 8.210.20.147"; flow:established,to_server; sid:2026120706; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# Campaign C2 IP
+alert tcp $HOME_NET any -> 47.238.130.37 443 (msg:"MALWARE SoftwareOK Campaign C2 47.238.130.37"; flow:established,to_server; sid:2026120707; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# Staging domain DNS lookup
+alert dns $HOME_NET any -> any any (msg:"MALWARE SoftwareOK Staging Domain DNS Lookup mail.c1a2.top"; dns.query; content:"mail.c1a2.top"; nocase; sid:2026120708; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# Associated domain DNS lookup
+alert dns $HOME_NET any -> any any (msg:"MALWARE SoftwareOK Associated Domain DNS Lookup cloudfronts.top"; dns.query; content:"cloudfronts.top"; nocase; sid:2026120709; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)
+
+# Payload download URL pattern
+alert http $HOME_NET any -> any any (msg:"MALWARE SoftwareOK RAT Payload Download dsv2_py39_agent"; flow:established,to_server; http.uri; content:"/dl/dsv2_py39_agent"; sid:2026120710; rev:1; classtype:trojan-activity; metadata:created_at 2026_12_07, updated_at 2026_12_07;)

@@ -1,0 +1,33 @@
+title: Exchange OWA Default User Owner Permission Escalation - OWAReaper Persistence
+id: 3a7e1c92-d4f8-4b1a-9e3c-5f6a2b8d0e14
+status: experimental
+description: >
+  Detects the OWAReaper persistence mechanism where the Default user is granted Owner-level
+  permissions on mailbox folders via the UpdateFolder EWS operation. This survives credential
+  rotation and device reimaging. Applies to CVE-2026-145693 and CVE-2026-42897 exploitation.
+references:
+  - https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588
+  - https://www.resecurity.com/blog/article/inside-owareaper-how-cve-2026-42897-enables-persistent-exchange-mailbox-compromise
+author: Actioner
+date: 2026/12/07
+tags:
+  - attack.t1098.002
+  - attack.t1114.002
+logsource:
+  product: windows
+  service: application
+  definition: Exchange mailbox audit logging must be enabled with UpdateFolderPermissions events
+detection:
+  selection:
+    EventID: 1
+    Provider_Name: 'MSExchange Management'
+  keywords_cmdlet:
+    - 'Set-MailboxFolderPermission'
+  keywords_user:
+    - 'Default'
+  keywords_perm:
+    - 'Owner'
+  condition: selection and all of keywords_*
+falsepositives:
+  - Administrators intentionally granting Default user permissions during migrations
+level: high

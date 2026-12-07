@@ -1,0 +1,27 @@
+title: SoftwareOK Supply Chain - Installer Staging and Payload Download
+id: e4f6a8b2-1c3d-4e5f-9a7b-2d8c1f3e5a0b
+status: experimental
+description: Detects the trojanized installer downloading 7zr.exe and the Python RAT archive from the attacker staging domain, or extracting the payload to the DeviceSync directory under ProgramData.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+    - https://asec.ahnlab.com/en/96827/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1105
+    - attack.t1059.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_7zr_extract:
+        Image|endswith: '\7zr.exe'
+        CommandLine|contains: 'DeviceSync'
+    selection_staging_url:
+        CommandLine|contains:
+            - 'mail.c1a2.top'
+            - 'dsv2_py39_agent'
+    condition: selection_7zr_extract or selection_staging_url
+falsepositives:
+    - Legitimate use of 7zr.exe targeting a DeviceSync path is unexpected
+level: high
