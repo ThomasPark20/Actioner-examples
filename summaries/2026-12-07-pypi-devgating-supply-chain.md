@@ -3,11 +3,11 @@
 Prepared by: Actioner
 Classification: TLP:WHITE
 Date: 2026-12-07
-Version: 1.0
+Version: 1.1
 
 ## Executive Summary
 
-On December 2, 2026, Island security researchers Idan Revivo and Ofek Ronen disclosed a novel PyPI supply chain attack dubbed "DevGating" that uses the victim's own loaded Python dependencies as a decryption key to unlock hidden malware payloads. Active since September 25, 2026, the campaign spans four waves and nine packages (mailreader, confext, colook, basic-crypt, tesec, webreader, pafer, resion, pafex) published from eight single-use PyPI accounts. The attack uniquely splits its payload across two packages from different accounts -- one carrying an encrypted pickle blob disguised as `default.config`, the other carrying the deserialization code -- ensuring that neither package appears malicious in isolation. The malware iterates `sys.modules`, hashing each module name with MD5, and only decrypts its payload when it finds `requests.packages.urllib3.util.connection` (or `.util.request` in the colook variant) already loaded in the process. This "environmental keying" technique (MITRE T1480.001) defeats automated scanners that test packages in clean environments without real project dependencies. Once activated, the malware establishes persistence via `.pth` startup hooks that survive `pip uninstall`, executes payloads in memory on Linux via `memfd_create`, and fetches remotely-updatable code from npoint.io JSON bins and Supabase serverless functions. An earlier wave delivered a RAT; the current payload is a placeholder the operator can swap at any time. All packages have been quarantined on PyPI as of December 5, 2026.
+On December 2, 2026, Island security researchers Idan Revivo and Ofek Ronen disclosed a novel PyPI supply chain attack dubbed "DevGating" that uses the victim's own loaded Python dependencies as a decryption key to unlock hidden malware payloads. Active since September 25, 2026, the campaign spans four waves and nine packages (mailreader, confext, colook, basic-crypt, tesec, webreader, pafer, resion, pafex) published from eight single-use PyPI accounts. The attack uniquely splits its payload across two packages from different accounts -- one carrying an encrypted pickle blob disguised as `default.config`, the other carrying the deserialization code -- ensuring that neither package appears malicious in isolation. The malware iterates `sys.modules`, hashing each module name with MD5, and only decrypts its payload when it finds `requests.packages.urllib3.util.connection` (or `.util.request` in the colook variant) already loaded in the process. This "environmental keying" technique (MITRE T1480.001) defeats automated scanners that test packages in clean environments without real project dependencies. Once activated, the malware establishes persistence via `.pth` startup hooks that survive `pip uninstall`, executes payloads in memory on Linux via `memfd_create`, and fetches remotely-updatable code from npoint[.]io JSON bins and Supabase serverless functions. An earlier wave delivered a RAT; the current payload is a placeholder the operator can swap at any time. All packages have been quarantined on PyPI as of December 5, 2026.
 
 ## Background: Environmental Keying in Supply Chain Attacks
 
@@ -211,7 +211,7 @@ The operator can change what the payload fetches and executes at any time by edi
 - `memfd_create` syscalls from Python processes followed by `execve` on `/proc/self/fd/`
 - Creation of `.pth` files in site-packages directories outside of pip install workflows
 - Python processes with lock files in `/tmp/pylog.txt`
-- Outbound HTTPS to npoint.io or campaign-specific Supabase subdomains from Python processes
+- Outbound HTTPS to npoint[.]io or campaign-specific Supabase subdomains from Python processes
 
 ### Security Advisories
 
@@ -235,15 +235,15 @@ The operator can change what the payload fetches and executes at any time by edi
 | T1027 | Obfuscated Files or Information | Payload split across packages, pickle serialization, base64/XOR encryption |
 | T1140 | Deobfuscate/Decode Files or Information | XOR decryption using dependency name as key, zlib decompression, base64 decode |
 | T1620 | Reflective Code Loading | Linux `memfd_create` for in-memory execution without disk artifacts |
-| T1105 | Ingress Tool Transfer | Fetches remotely-updatable code from npoint.io JSON bins |
-| T1071.001 | Application Layer Protocol: Web Protocols | C2 over HTTPS to npoint.io and Supabase serverless functions |
+| T1105 | Ingress Tool Transfer | Fetches remotely-updatable code from npoint[.]io JSON bins |
+| T1071.001 | Application Layer Protocol: Web Protocols | C2 over HTTPS to npoint[.]io and Supabase serverless functions |
 
 ## Impact Assessment
 
 - **Breadth:** Nine packages across four waves since September 2026, targeting developers who use the `requests` library (effectively the entire Python ecosystem).
 - **Stealth:** The environmental keying technique represents a significant advancement in supply chain evasion -- packages pass static analysis and sandboxed dynamic analysis because the trigger condition (loaded `requests` submodules) is absent in clean environments.
 - **Persistence:** The `.pth` file mechanism survives package uninstallation, meaning developers who install and then remove the package remain compromised.
-- **Adaptability:** The npoint.io JSON bin architecture allows the operator to change the delivered payload at any time without publishing new package versions. The campaign has already demonstrated this by cycling between RAT payloads and placeholders.
+- **Adaptability:** The npoint[.]io JSON bin architecture allows the operator to change the delivered payload at any time without publishing new package versions. The campaign has already demonstrated this by cycling between RAT payloads and placeholders.
 - **Detection gap:** Traditional per-package analysis tools cannot detect this split-payload technique because neither package contains a complete attack chain.
 
 ## Detection & Remediation
@@ -284,7 +284,7 @@ docker history --no-trunc IMAGE 2>/dev/null | grep -iE "(mailreader|confext|colo
 4. **Rotate credentials:** Assume all credentials accessible to the Python process are compromised -- cloud keys, API tokens, SSH keys, registry credentials
 5. **Rebuild images:** Rebuild container images and CI caches that may have installed these packages
 6. **Block packages:** Add package names to deny-lists in PyPI proxies and registry mirrors (cached copies may still serve quarantined packages)
-7. **Network blocking:** Block the npoint.io bin paths and campaign Supabase subdomains at the proxy/firewall level
+7. **Network blocking:** Block the npoint[.]io bin paths and campaign Supabase subdomains at the proxy/firewall level
 
 ### Long-Term Hardening
 
@@ -296,23 +296,27 @@ docker history --no-trunc IMAGE 2>/dev/null | grep -iE "(mailreader|confext|colo
 
 ## Detection Rules
 
-These detections target the DevGating supply chain campaign at PoC/advisory-specific altitude. Four Sigma rules cover host-based indicators (file persistence, process execution, in-memory execution, lock file activity); three YARA rules match the pickle payload, .pth persistence artifacts, and native module indicators; nine Suricata rules cover C2 network traffic to npoint.io bins and campaign-specific Supabase endpoints. All rules compile cleanly; compiles does not equal fires -- verify against your telemetry.
+These detections target the DevGating supply chain campaign at PoC/advisory-specific altitude. Four Sigma rules cover host-based indicators (file persistence, process execution, in-memory execution, lock file activity); three YARA rules match the pickle payload, .pth persistence artifacts, and native module indicators; nine Suricata rules cover C2 network traffic to campaign-specific npoint[.]io bins and Supabase endpoints. All rules compile cleanly; compiles does not equal fires -- verify against your telemetry.
 
 ### Sigma: DevGating .pth Persistence File Creation
 
-Detects creation of `py_abi2-log.pth` or `distutils-precedence.pth` persistence files and the `py_log2` loader package in Python site-packages directories.
+Detects creation of `py_abi2-log.pth` persistence files, the `py_log2` loader package, or the malicious combination of `distutils-precedence.pth` with `_distutils_hack/__base__.py` in Python site-packages directories. Note: `distutils-precedence.pth` alone is a legitimate setuptools file; only its pairing with `__base__.py` is the malicious signal.
 **Status:** compile: pass (pySigma parse + Splunk convert) -- confidence: high
-<!-- audit: pySigma parse 0; splunk convert 0. Keys on TargetFilename endswith py_abi2-log.pth or distutils-precedence.pth within site-packages. FP: legitimate setuptools creates distutils-precedence.pth but NOT _distutils_hack/__base__.py. Evasion: attacker could rename .pth file. -->
+<!-- audit: pySigma parse 0; splunk convert 0. Keys on TargetFilename endswith py_abi2-log.pth within site-packages (unique to malware). distutils-precedence.pth requires co-occurrence with _distutils_hack/__base__.py to avoid FP on legitimate setuptools. Evasion: attacker could rename .pth file. -->
 
 ```yaml
 title: DevGating PyPI Malware .pth Persistence File Creation
 id: 3a7e9c12-5d4b-4f8a-b1e6-2c0d7f9a8e3b
 status: experimental
 description: >
-    Detects creation of py_abi2-log.pth or distutils-precedence.pth files in Python
-    site-packages directories, consistent with the DevGating PyPI supply chain attack
-    that persists via .pth startup hooks to execute malicious code on every Python
-    interpreter launch, surviving package uninstallation.
+    Detects creation of py_abi2-log.pth persistence files, the py_log2 loader
+    package, or the combination of distutils-precedence.pth with
+    _distutils_hack/__base__.py in Python site-packages directories, consistent
+    with the DevGating PyPI supply chain attack that persists via .pth startup
+    hooks to execute malicious code on every Python interpreter launch, surviving
+    package uninstallation. The distutils-precedence.pth file alone is a
+    legitimate setuptools artifact; only its pairing with __base__.py is
+    malicious.
 references:
     - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
     - https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html
@@ -326,20 +330,23 @@ logsource:
     category: file_event
     product: linux
 detection:
-    selection_pth:
+    selection_pth_unique:
         TargetFilename|contains: 'site-packages'
-        TargetFilename|endswith:
-            - 'py_abi2-log.pth'
-            - 'distutils-precedence.pth'
+        TargetFilename|endswith: 'py_abi2-log.pth'
     selection_loader:
         TargetFilename|contains: 'site-packages'
         TargetFilename|endswith:
             - 'py_log2/__init__.py'
             - 'py_log2/__cached__.py'
-            - '_distutils_hack/__base__.py'
-    condition: selection_pth or selection_loader
+    selection_distutils_pth:
+        TargetFilename|contains: 'site-packages'
+        TargetFilename|endswith: 'distutils-precedence.pth'
+    selection_distutils_base:
+        TargetFilename|contains: 'site-packages'
+        TargetFilename|endswith: '_distutils_hack/__base__.py'
+    condition: selection_pth_unique or selection_loader or (selection_distutils_pth and selection_distutils_base)
 falsepositives:
-    - Legitimate setuptools installations create distutils-precedence.pth but not _distutils_hack/__base__.py
+    - Legitimate setuptools installations create distutils-precedence.pth; the combined detection with __base__.py reduces this to near zero
 level: high
 ```
 
@@ -440,7 +447,7 @@ level: high
 
 Detects file system activity associated with the DevGating malware loader including its single-instance lock file and macOS stager.
 **Status:** compile: pass (pySigma parse + Splunk convert) -- confidence: medium
-<!-- audit: pySigma parse 0; splunk convert 0. Keys on TargetFilename matching pylog.txt and pip3-update.py. FP: custom scripts creating pylog.txt in /tmp. Evasion: changing lock file name. -->
+<!-- audit: pySigma parse 0; splunk convert 0. Keys on TargetFilename matching pylog.txt and pip3-update.py. FP: custom scripts creating pylog.txt in /tmp. Evasion: changing lock file name. selection_placeholder removed (too generic). T1480.001 replaced with T1027 (lock file is obfuscation signal, not environmental keying). -->
 
 ```yaml
 title: DevGating PyPI Malware Lock File and Loader Activity
@@ -457,7 +464,7 @@ references:
 author: Actioner
 date: 2026/12/07
 tags:
-    - attack.t1480.001
+    - attack.t1027
     - attack.t1105
 logsource:
     category: file_event
@@ -469,9 +476,7 @@ detection:
             - '/pylog.txt'
     selection_stager:
         TargetFilename|endswith: '/pip3-update.py'
-    selection_placeholder:
-        TargetFilename: '/tmp/file.txt'
-    condition: selection_lockfile or selection_stager or selection_placeholder
+    condition: selection_lockfile or selection_stager
 falsepositives:
     - Custom Python scripts creating files named pylog.txt in temp directories
 level: medium
@@ -577,12 +582,10 @@ rule DevGating_NativeModule : supply_chain pypi native
 
 ### Suricata: DevGating C2 Network Indicators
 
-Nine Suricata rules covering TLS SNI and HTTP URI patterns for the campaign's npoint.io JSON bins and Supabase serverless function endpoints.
+Nine Suricata rules covering HTTP URI patterns for the campaign's npoint[.]io JSON bins and TLS SNI patterns for campaign-specific Supabase serverless function endpoints. The broad `api.npoint.io` TLS SNI rule (former SID 2026120701) was removed because npoint[.]io is a legitimate public service and the specific bin URI rules already provide detection.
 **Status:** compile: pass (suricata -T) -- confidence: high
 
 ```
-alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - npoint.io Payload Bin TLS SNI"; flow:established,to_server; tls.sni; content:"api.npoint.io"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120701; rev:1;)
-
 alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - npoint.io Bin df37d3253fff53e2034f"; flow:established,to_server; http.host; content:"api.npoint.io"; http.uri; content:"/df37d3253fff53e2034f"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120702; rev:1;)
 
 alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase register Endpoint (tzqrmubxuluyccmiialf)"; flow:established,to_server; http.host; content:"tzqrmubxuluyccmiialf.supabase.co"; http.uri; content:"/functions/v1/register"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120703; rev:1;)
@@ -598,16 +601,18 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - 
 alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase tzqrmubxuluyccmiialf TLS SNI"; flow:established,to_server; tls.sni; content:"tzqrmubxuluyccmiialf.supabase.co"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120708; rev:1;)
 
 alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase frjmzbjbhwvtdnsuodmu TLS SNI"; flow:established,to_server; tls.sni; content:"frjmzbjbhwvtdnsuodmu.supabase.co"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120709; rev:1;)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase dmsyxkqbtwarkmzgawzo TLS SNI (tesec)"; flow:established,to_server; tls.sni; content:"dmsyxkqbtwarkmzgawzo.supabase.co"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120710; rev:1;)
 ```
 
 ## References
 
-- Island Blog: https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
-- The Hacker News: https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html
-- Corgea Research: https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
-- GHSA-p2gv-9m7v-8m8m (mailreader): https://github.com/advisories/GHSA-p2gv-9m7v-8m8m
-- GHSA-2w76-98jj-hjwm (confext): https://github.com/advisories/GHSA-2w76-98jj-hjwm
-- GHSA-m93r-hxmq-mrrc (colook): https://github.com/advisories/GHSA-m93r-hxmq-mrrc
-- GHSA-6433-wpvf-g5qv (basic-crypt): https://github.com/advisories/GHSA-6433-wpvf-g5qv
-- GHSA-6f8m-mxh2-hq2c (tesec): https://github.com/advisories/GHSA-6f8m-mxh2-hq2c
-- OpenSSF Malicious Packages: MAL-2026-21147 through MAL-2026-21151
+- [Island Blog -- DevGating: The PyPI Malware That Stays Silent Until It Finds a Developer](https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer)
+- [The Hacker News -- 8 Malicious PyPI Packages Use Python Dependencies as Decryption Keys](https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html)
+- [Corgea Research -- DevGating mailreader/confext/colook/basic-crypt PTH Malware](https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026)
+- [GHSA-p2gv-9m7v-8m8m -- mailreader](https://github.com/advisories/GHSA-p2gv-9m7v-8m8m)
+- [GHSA-2w76-98jj-hjwm -- confext](https://github.com/advisories/GHSA-2w76-98jj-hjwm)
+- [GHSA-m93r-hxmq-mrrc -- colook](https://github.com/advisories/GHSA-m93r-hxmq-mrrc)
+- [GHSA-6433-wpvf-g5qv -- basic-crypt](https://github.com/advisories/GHSA-6433-wpvf-g5qv)
+- [GHSA-6f8m-mxh2-hq2c -- tesec](https://github.com/advisories/GHSA-6f8m-mxh2-hq2c)
+- [OpenSSF Malicious Packages -- MAL-2026-21147 through MAL-2026-21151](https://github.com/ossf/malicious-packages)
