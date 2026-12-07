@@ -1,0 +1,41 @@
+title: Pip Install of DevGating Malicious PyPI Packages
+id: 7b4e2d8f-1a6c-49e3-c5f7-3d0b8e9a6c1f
+status: experimental
+description: >
+    Detects pip install commands targeting packages associated with the DevGating
+    PyPI supply chain campaign. These packages use the victim's loaded Python
+    dependencies as a decryption key to unlock hidden malware payloads. Active
+    since September 2026 across four waves.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    - https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html
+    - https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1195.002
+    - attack.t1059.006
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_pip:
+        CommandLine|contains:
+            - 'pip install'
+            - 'pip3 install'
+    selection_packages:
+        CommandLine|contains:
+            - 'mailreader'
+            - 'confext'
+            - 'colook'
+            - 'basic-crypt'
+            - 'basic_crypt'
+            - 'webreader'
+            - 'pafer'
+            - 'resion'
+            - 'pafex'
+            - 'tesec'
+    condition: selection_pip and selection_packages
+falsepositives:
+    - Legitimate packages with identical names in private registries
+level: critical

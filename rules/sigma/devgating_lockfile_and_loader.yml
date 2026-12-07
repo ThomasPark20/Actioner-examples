@@ -1,0 +1,30 @@
+title: DevGating PyPI Malware Lock File and Loader Activity
+id: 2e8d4b6c-7f1a-43e9-a5b2-9c0d1e3f8a7b
+status: experimental
+description: >
+    Detects file system activity associated with the DevGating PyPI malware loader
+    including creation of its single-instance lock file (pylog.txt) and macOS
+    stager (pip3-update.py). The malware uses fcntl.flock/msvcrt.locking on these
+    files to prevent concurrent execution.
+references:
+    - https://www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer
+    - https://corgea.com/research/devgating-mailreader-confext-colook-basic-crypt-pypi-pth-malware-december-2026
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1027
+    - attack.t1105
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_lockfile:
+        TargetFilename|endswith:
+            - '/tmp/pylog.txt'
+            - '/pylog.txt'
+    selection_stager:
+        TargetFilename|endswith: '/pip3-update.py'
+    condition: selection_lockfile or selection_stager
+falsepositives:
+    - Custom Python scripts creating files named pylog.txt in temp directories
+level: medium
