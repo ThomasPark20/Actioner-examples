@@ -1,7 +1,7 @@
 # ExtendThemes WordPress Supply Chain Attack via Poisoned Notification Feeds
 
 **Date:** 2026-12-07  
-**Status:** DRAFT  
+**Status:** FINAL  
 **TLP:** CLEAR  
 **Severity:** Critical  
 **CVE:** None assigned (Wordfence CVSS 5.4 for the XSS vector)
