@@ -1,0 +1,5 @@
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"ET EXPLOIT Drupal Fail2Install - install.php Access [CVE-2026-132165]"; flow:to_server,established; http.uri; content:"/core/install.php"; nocase; metadata:cve CVE-2026-132165, severity critical, created_at 2026_12_01; classtype:web-application-attack; sid:3026001; rev:1;)
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"ET EXPLOIT Drupal Fail2Install - authorize.php POST with Method Override [CVE-2026-132165]"; flow:to_server,established; http.uri; content:"/core/authorize.php"; http.method; content:"POST"; http.header; content:"X-HTTP-Method-Override"; metadata:cve CVE-2026-132165, severity high, created_at 2026_12_01; classtype:web-application-attack; sid:3026002; rev:1;)
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"ET EXPLOIT Drupal Fail2Install - RewriteRule Bypass PATH_INFO [CVE-2026-132165]"; flow:to_server,established; http.uri; content:".php/core/"; nocase; metadata:cve CVE-2026-132165, severity critical, created_at 2026_12_01; classtype:web-application-attack; sid:3026003; rev:1;)
