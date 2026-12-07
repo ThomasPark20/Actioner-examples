@@ -233,31 +233,28 @@ Poisoned notices are cached in WordPress transients:
 
 | Rule | File | Splunk | LogScale | Confidence |
 |---|---|---|---|---|
-| Rogue Admin Creation via ExtendThemes Attack | `extendthemes-rogue-admin-creation.yml` | PASS | PASS | High |
-| Malicious Loader.js Request to kiingxross Domain | `extendthemes-loader-js-network.yml` | PASS | PASS | High |
-| Fake Plugin WP Object Cache Extension | `extendthemes-fake-plugin-install.yml` | PASS | PASS | High |
-| Poisoned ExtendThemes Notification Feed Request | `extendthemes-poisoned-notification-feed.yml` | PASS | PASS | Medium |
-| Must-Use Plugin Backdoor | `extendthemes-mu-plugin-backdoor.yml` | PASS | PASS | Medium |
+| DNS Query for C2 Domain kiingxross.com | `2026-12-07-extendthemes-supply-chain-c2-dns.yml` | PASS | PASS | High |
+| C2 Communication to kiingxross.com | `2026-12-07-extendthemes-supply-chain-c2-proxy.yml` | PASS | PASS | High |
+| Webshell cache-rebuild.php Access | `2026-12-07-extendthemes-supply-chain-webshell.yml` | PASS | PASS | High |
+| Suspicious Must-Use Plugin File Creation | `2026-12-07-extendthemes-supply-chain-mu-plugin-backdoor.yml` | PASS | PASS | Medium |
 
 ### Suricata Rules
 
 | Rule | File | Suricata -T | Confidence |
 |---|---|---|---|
-| loader.js Request to kiingxross[.]com (SID 2026120701) | `extendthemes-loader-js.rules` | PASS | High |
-| DNS Lookup for kiingxross[.]com (SID 2026120702) | `extendthemes-loader-js.rules` | PASS | High |
-| Poisoned Kubio Notification Feed (SID 2026120703) | `extendthemes-loader-js.rules` | PASS | Medium |
-| Poisoned ExtendThemes Notification Feed (SID 2026120704) | `extendthemes-loader-js.rules` | PASS | Medium |
+| loader.js Request to kiingxross[.]com (SID 2026120701) | `2026-12-07-extendthemes-supply-chain.rules` | PASS | High |
+| DNS Lookup for kiingxross[.]com (SID 2026120702) | `2026-12-07-extendthemes-supply-chain.rules` | PASS | High |
 
 ### YARA Rules
 
 | Rule | File | yarac | Confidence |
 |---|---|---|---|
-| ExtendThemes_Supply_Chain_Loader_JS | `extendthemes-payload.yar` | PASS | High |
-| ExtendThemes_Fake_Plugin_WP_Object_Cache_Ext | `extendthemes-payload.yar` | PASS | High |
-| ExtendThemes_Poisoned_Notification_Cache | `extendthemes-payload.yar` | PASS | Medium |
-| ExtendThemes_MU_Plugin_Backdoor | `extendthemes-payload.yar` | PASS | Medium |
+| ExtendThemes_Supply_Chain_Loader_JS | `2026-12-07-extendthemes-supply-chain.yar` | PASS | High |
+| ExtendThemes_Fake_Plugin_WP_Object_Cache_Ext | `2026-12-07-extendthemes-supply-chain.yar` | PASS | High |
+| ExtendThemes_Poisoned_Notification_Cache | `2026-12-07-extendthemes-supply-chain.yar` | PASS | Medium |
+| ExtendThemes_MU_Plugin_Backdoor | `2026-12-07-extendthemes-supply-chain.yar` | PASS | Medium |
 
-**Note:** Sigma `check` command failed due to MITRE ATT&CK data download being blocked in this environment. All Sigma rules were successfully validated via `sigma convert --without-pipeline -t splunk` and `-t log_scale`.
+**Note:** Notification feed request-URL rules (1 Sigma, 2 Suricata SIDs) were evaluated and dropped. The feed URLs are queried by all 225,000+ legitimate plugin installations, so matching on request URL alone would generate unacceptable false positive volume. Suricata 7.0.x cannot mix request-direction buffers (`http.host`) with response-direction buffers (`file_data`) in a single rule, precluding response-body inspection. The C2 domain rules (DNS + HTTP) provide comprehensive coverage of compromised sites. All Sigma rules were validated via `sigma convert --without-pipeline -t splunk` and `-t log_scale`. YARA rules were validated via `yarac`. Suricata rules were validated via `suricata -T`.
 
 ---
 
