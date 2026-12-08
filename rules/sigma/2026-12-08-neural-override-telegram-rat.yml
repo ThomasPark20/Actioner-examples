@@ -1,0 +1,113 @@
+title: Neural Override RAT SystemHelper Persistence Process
+id: a3f7c1e2-8d4b-4f6a-9e2c-5b1d0f8a3e7c
+status: experimental
+description: >
+    Detects execution of SystemHelper.exe or SystemHelper.py, the persistence
+    names used by the Neural Override Python RAT across registry Run keys,
+    scheduled tasks, services, and startup folder.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1547.001
+    - attack.t1059.006
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|endswith:
+            - '\SystemHelper.exe'
+    selection_cmdline:
+        CommandLine|contains:
+            - 'SystemHelper.exe'
+            - 'SystemHelper.py'
+            - 'neural_override'
+    condition: selection_image or selection_cmdline
+falsepositives:
+    - Legitimate software using the generic name SystemHelper
+level: medium
+---
+title: Defender Disabling via Set-MpPreference
+id: c5f9e3a4-ad6b-4c8f-9a4e-7d3f2b0c5e9a
+status: experimental
+description: >
+    Detects Microsoft Defender disabling via Set-MpPreference commands that
+    disable real-time monitoring, behavior monitoring, script scanning, or
+    IOAV protection. Observed in Neural Override RAT bypass_av function.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1562.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains|all:
+            - 'Set-MpPreference'
+            - '$true'
+        CommandLine|contains:
+            - 'DisableRealtimeMonitoring'
+            - 'DisableBehaviorMonitoring'
+            - 'DisableScriptScanning'
+            - 'DisableIOAVProtection'
+    condition: selection
+falsepositives:
+    - System administrators legitimately modifying Defender settings
+level: medium
+---
+title: Neural Override RAT Registry Run Key Persistence
+id: d6a0f4b5-be7c-4d9a-ab5f-8e4a3c1d6fab
+status: experimental
+description: >
+    Detects the Neural Override RAT creating a registry Run key named
+    SystemHelper under HKCU for persistence. The RAT copies itself to
+    System32 and sets this key to auto-start on login.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|endswith: '\Microsoft\Windows\CurrentVersion\Run\SystemHelper'
+    condition: selection
+falsepositives:
+    - Legitimate software using the name SystemHelper for registry persistence
+level: high
+---
+title: Neural Override RAT Scheduled Task Creation
+id: e7b1a5c6-cf8d-4eab-bc6a-9f5b4d2e7abc
+status: experimental
+description: >
+    Detects creation of scheduled tasks named SystemHelper or
+    SystemHelperPeriodic, used by the Neural Override RAT for persistence
+    with logon and 30-minute interval triggers.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains:
+            - 'SystemHelper'
+            - 'SystemHelperPeriodic'
+        Image|endswith:
+            - '\schtasks.exe'
+    condition: selection
+falsepositives:
+    - Legitimate scheduled tasks using similar names
+level: high
