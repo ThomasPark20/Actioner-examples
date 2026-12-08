@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:WHITE
 Date: 2026-12-08
-Version: 1.0
+Version: 1.1
 
 ## Executive Summary
 
@@ -91,6 +91,8 @@ Neural Override implements multi-layer persistence:
 > - URLs: `hxxps://` or `hxxp://` (e.g., `hxxps://evil[.]com/payload`)
 > - Domains: `[.]` replacing dots (e.g., `evil[.]com`)
 > - IP addresses: `[.]` replacing dots (e.g., `1.2.3[.]4`)
+>
+> **Note:** Detection rules (Sigma, YARA, Suricata) use real (non-defanged) values by design, as detection engines require exact string matches to function correctly.
 
 ### File System
 
@@ -189,20 +191,22 @@ Get-NetTCPConnection | Where-Object {$_.RemoteAddress -match "api.telegram.org|o
 
 ## Detection Rules
 
-Five Sigma rules, two YARA rules, and three Suricata rules cover the RAT's persistence mechanisms, C2 communication patterns, and file-level indicators. The Defender-bypass and scheduled-task rules are TTP/behavioral and rated medium confidence; the registry persistence rule is high confidence against this specific family. The YARA rules target function-name and string combinations unique to Neural Override across all known builds. The Suricata rules detect Telegram Bot API and OpenRouter LLM API communication patterns.
+<!-- revision: v1.1 — dropped Sigma C2 rule (single-event AND/OR semantics cannot correlate two separate network connections; Suricata SID 2100303 covers network-layer Telegram C2 detection); dropped standalone Suricata SID 2100301 (too generic) and folded sendMessage check into SID 2100303; fixed Sigma proc rule Image field encoding (removed .py from Image|endswith; .py belongs in CommandLine); renamed Defender rule to generic title, dropped level to medium; corrected scheduled-task confidence to high -->
+Four Sigma rules, two YARA rules, and two Suricata rules cover the RAT's persistence mechanisms, C2 communication patterns, and file-level indicators. The Defender-bypass rule is TTP/behavioral and rated medium confidence; the registry persistence and scheduled-task rules are artifact-specific and rated high confidence against this family. The YARA rules target function-name and string combinations unique to Neural Override across all known builds. The Suricata rules detect OpenRouter LLM API communication and the specific Telegram bot token used by all known Neural Override builds.
 
-<!-- VALIDATION AUDIT
+<!-- VALIDATION AUDIT (v1.1 — post-revision)
 sigma check: MITRE ATT&CK data download blocked by environment proxy (HTTP 403), so tag validation skipped.
-sigma convert --without-pipeline -t splunk: All 5 rules EXIT 0
-sigma convert --without-pipeline -t log_scale: All 5 rules EXIT 0
+sigma convert --without-pipeline -t splunk: All 4 rules EXIT 0 (C2 rule dropped)
+sigma convert --without-pipeline -t log_scale: All 4 rules EXIT 0
 yarac neural-override-telegram-rat.yar /dev/null: EXIT 0
-suricata -T -S neural-override-telegram-rat.rules -l /tmp/actioner: EXIT 0 (Suricata 7.0.3)
-All rules are syntactically valid and produce correct backend queries. sigma check tag validation was not possible due to proxy restrictions but all tags use valid technique IDs per the sigma-spec.md reference.
+suricata -T -S neural-override-telegram-rat.rules -l /tmp/actioner: EXIT 0 (Suricata 7.0.3, 2 rules — SID 2100301 dropped, sendMessage folded into SID 2100303 rev:2)
+All rules are syntactically valid and produce correct backend queries.
 -->
 
 ### Sigma: Neural Override SystemHelper Persistence Process
 
-Detects execution of SystemHelper.exe or SystemHelper.py persistence artifacts. `sigma convert` splunk/log_scale: pass | confidence: medium
+Detects execution of SystemHelper.exe or references to SystemHelper.py/neural_override in command lines. `sigma convert` splunk/log_scale: pass | confidence: medium
+<!-- revision: removed '\SystemHelper.py' from Image|endswith — on Windows process_creation, Image tracks the binary (python.exe), not the script; .py detection stays in selection_cmdline -->
 
 ```yaml
 title: Neural Override RAT SystemHelper Persistence Process
@@ -226,7 +230,6 @@ detection:
     selection_image:
         Image|endswith:
             - '\SystemHelper.exe'
-            - '\SystemHelper.py'
     selection_cmdline:
         CommandLine|contains:
             - 'SystemHelper.exe'
@@ -238,54 +241,23 @@ falsepositives:
 level: medium
 ```
 
-### Sigma: Neural Override Telegram and LLM C2 Communication
+### Sigma: Telegram and LLM C2 Communication -- DROPPED
 
-Detects network connections to Telegram Bot API or OpenRouter LLM API, the dual-C2 pattern of Neural Override. Broad by design -- combine with process context for higher fidelity. `sigma convert` splunk/log_scale: pass | confidence: medium
+<!-- revision: rule dropped — condition `selection_telegram or selection_openrouter` fires on ANY connection to either service (unacceptable FP rate); changing to AND requires correlating two separate network events, which Sigma single-event semantics cannot express. Network-layer C2 detection is covered by Suricata SID 2100303 (bot-token-specific) and SID 2100302 (OpenRouter API). -->
 
-```yaml
-title: Neural Override RAT Telegram and LLM API C2 Communication
-id: b4e8d2f3-9c5a-4b7e-8f3d-6c2e1a9b4d8f
-status: experimental
-description: >
-    Detects a process making network connections to both the Telegram Bot API
-    and the OpenRouter LLM API, a distinctive C2 pattern of the Neural Override
-    RAT which uses Telegram for command control and OpenRouter for autonomous
-    attack planning.
-references:
-    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
-author: Actioner
-date: 2026-12-08
-tags:
-    - attack.t1071.001
-    - attack.t1102.002
-logsource:
-    category: network_connection
-    product: windows
-detection:
-    selection_telegram:
-        DestinationHostname|contains: 'api.telegram.org'
-    selection_openrouter:
-        DestinationHostname|contains: 'openrouter.ai'
-    condition: selection_telegram or selection_openrouter
-falsepositives:
-    - Legitimate Telegram bots or applications using the Telegram API
-    - Legitimate applications integrating OpenRouter AI services
-level: medium
-```
+### Sigma: Defender Disabling via Set-MpPreference
 
-### Sigma: Neural Override Bulk Defender Disabling
-
-Detects bulk Defender disabling via Set-MpPreference, matching the RAT's bypass_av function pattern. `sigma convert` splunk/log_scale: pass | confidence: medium
+Detects Defender disabling via Set-MpPreference, matching the RAT's bypass_av function pattern. `sigma convert` splunk/log_scale: pass | confidence: medium
+<!-- revision: renamed from "Neural Override RAT Bulk Defender Disabling" — rule is a generic TTP indicator, not family-specific; dropped "Bulk" (fires on single command); level dropped from high to medium -->
 
 ```yaml
-title: Neural Override RAT Bulk Defender Disabling via Set-MpPreference
+title: Defender Disabling via Set-MpPreference
 id: c5f9e3a4-ad6b-4c8f-9a4e-7d3f2b0c5e9a
 status: experimental
 description: >
-    Detects bulk Microsoft Defender disabling via Set-MpPreference as performed
-    by the Neural Override RAT bypass_av function, which issues nine separate
-    Set-MpPreference commands to disable real-time monitoring, behavior
-    monitoring, script scanning, and IOAV protection.
+    Detects Microsoft Defender disabling via Set-MpPreference commands that
+    disable real-time monitoring, behavior monitoring, script scanning, or
+    IOAV protection. Observed in Neural Override RAT bypass_av function.
 references:
     - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
 author: Actioner
@@ -308,7 +280,7 @@ detection:
     condition: selection
 falsepositives:
     - System administrators legitimately modifying Defender settings
-level: high
+level: medium
 ```
 
 ### Sigma: Neural Override Registry Run Key Persistence
@@ -470,13 +442,9 @@ rule Malware_NeuralOverride_PE_Bundle
 }
 ```
 
-### Suricata: Telegram Bot API C2 Communication
+### Suricata: Generic Telegram Bot API C2 -- DROPPED
 
-Detects HTTP requests to the Telegram Bot API sendMessage endpoint, the primary C2 exfiltration path. `suricata -T`: pass | confidence: medium
-
-```
-alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT Telegram Bot API C2 Communication"; flow:established,to_server; http.host; content:"api.telegram.org"; fast_pattern; http.uri; content:"/bot"; startswith; content:"/sendMessage"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-08; sid:2100301; rev:1;)
-```
+<!-- revision: SID 2100301 dropped — too generic (fires on any Telegram Bot API sendMessage call). The sendMessage URI check is folded into SID 2100303, which is scoped to the specific Neural Override bot token. -->
 
 ### Suricata: OpenRouter LLM API C2 Communication
 
@@ -488,10 +456,10 @@ alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override R
 
 ### Suricata: Specific Neural Override Bot Token in URI
 
-Detects the specific Telegram bot token (7122631458) used by all known Neural Override builds. `suricata -T`: pass | confidence: high
+Detects the specific Telegram bot token (7122631458) used by all known Neural Override builds, with sendMessage URI check folded in from dropped SID 2100301. `suricata -T`: pass | confidence: high
 
 ```
-alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT Specific Telegram Bot Token in URI"; flow:established,to_server; http.host; content:"api.telegram.org"; http.uri; content:"/bot7122631458:"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-08; sid:2100303; rev:1;)
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT Specific Telegram Bot Token in URI"; flow:established,to_server; http.host; content:"api.telegram.org"; http.uri; content:"/bot7122631458:"; content:"/sendMessage"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-08; sid:2100303; rev:2;)
 ```
 
 ## Lessons Learned
