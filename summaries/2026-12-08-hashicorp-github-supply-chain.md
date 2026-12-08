@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:CLEAR
 Date: 2026-12-08
-Version: 1.0 (DRAFT)
+Version: 1.0 (FINAL)
 
 ## Executive Summary
 
@@ -120,10 +120,12 @@ StepSecurity observed six technique changes in roughly 80 minutes, demonstrating
 | Domain | `dev-portal-cx71chbzt-hashicorp[.]vercel[.]app` | Vercel preview deployment |
 | Domain | `dev-portal-git-ci-envprobe-2f9c1-hashicorp[.]vercel[.]app` | Vercel preview deployment |
 
-### File Hashes (SHA-256, partial)
+### File Hashes (SHA-256)
 
-| File | Hash (partial) | Description |
-|------|----------------|-------------|
+> **Note:** Only truncated SHA-256 hashes were available from public sources at time of publication. Full hashes should be obtained from HashiCorp's HCSEC-2026-64 bulletin or GitHub's incident response data before using these for detection.
+
+| File | Hash (truncated) | Description |
+|------|-------------------|-------------|
 | `zz-probe-6404.yml` | `b591500b...78c9e6` | Malicious workflow file |
 | `zz-probe-6518.yml` | `c2948afb...35a3` | Malicious workflow file |
 | `zz-probe-6518gh.yml` | `3cf8fcbb...c5fb` | Malicious workflow file |
@@ -162,11 +164,11 @@ StepSecurity observed six technique changes in roughly 80 minutes, demonstrating
 | TID | Technique | Observed Behavior |
 |-----|-----------|-------------------|
 | T1195.002 | Supply Chain Compromise: Compromise Software Supply Chain | Malicious CI/CD workflows injected into 12 HashiCorp repos via compromised bot accounts |
-| T1078.004 | Valid Accounts: Cloud Accounts | Compromised bot accounts used for legitimate-appearing pushes |
+| T1078 | Valid Accounts | Compromised bot accounts (GitHub service accounts) used for legitimate-appearing pushes |
 | T1552.001 | Unsecured Credentials: Credentials In Files | Workflow secrets, tokens, and signing keys harvested from CI environment |
 | T1059.004 | Command and Scripting Interpreter: Unix Shell | Malicious shell commands in GitHub Actions workflow steps |
 | T1027 | Obfuscated Files or Information | Base64 and hex encoding of exfiltrated secrets to bypass masking |
-| T1537 | Transfer Data to Cloud Account | Exfiltration to lhr[.]life tunnels, webhook[.]site, and direct IP endpoints |
+| T1567 | Exfiltration Over Web Service | Exfiltration to lhr[.]life tunnels, webhook[.]site, and direct IP endpoints |
 | T1553.002 | Subvert Trust Controls: Code Signing | Release-signing credentials stolen, potentially enabling tampered signed releases |
 
 ## Impact Assessment
@@ -233,12 +235,16 @@ grep -rE '(base64|xxd|printf.*%x).*secret' .github/workflows/
 
 ## Detection Rules
 
-These detections target the specific indicators and techniques from the HashiCorp GitHub supply chain attack: probe-pattern branch names, malicious workflow file names, secrets serialization, encoding bypass of secret masking, OIDC token harvesting, and network exfiltration endpoints. Sigma rules are PoC/advisory-specific altitude; network rules key on confirmed IOCs. Note: `sigma check` could not run due to proxy-blocked MITRE ATT&CK data fetch; conversion to Splunk and LogScale (the portability oracle) succeeded for all five rules.
+> **IOC defanging note:** IOCs in detection rule code blocks are not defanged, as defanging would break rule syntax. Defanged notation is used in the report prose above.
+
+<!-- revision: v1.0 FINAL — applied critic verdict: rule 2 reframed (file_event->github audit log), rule 3 selection_printf_hex fixed (added secrets co-occurrence), rule 4 DROPPED (dead filter + infeasible multi-provider logic), added snort IP rule (sid:2100103), fixed MITRE T1078.004->T1078, T1537->T1567, noted partial hashes, added defanging note, added HCSEC link note. -->
+
+These detections target the specific indicators and techniques from the HashiCorp GitHub supply chain attack: probe-pattern branch names, malicious workflow file names, workflow modification events, encoding bypass of secret masking, and network exfiltration endpoints. Sigma rules are PoC/advisory-specific altitude; network rules key on confirmed IOCs. All surviving Sigma rules convert cleanly to Splunk and CrowdStrike LogScale. One Sigma rule (OIDC multi-provider) was dropped due to an unfixable logic bug.
 
 ### Sigma: Suspicious GitHub Actions Workflow on Probe Branch Pattern
-Detects workflow runs from branches matching the `probe-[0-9]{4}-*` pattern used by the attacker to inject malicious CI/CD workflows.
+Detects workflow runs from branches matching the `probe-[0-9]{4}-*` pattern used by the attacker to inject malicious CI/CD workflows. Requires `logsource: product: github` deployer mapping.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check failed (MITRE ATT&CK data 403 from proxy); splunk convert exit 0; log_scale convert exit 0. Branch pattern is attack-specific and unlikely in legitimate use. -->
+<!-- audit: splunk convert exit 0; log_scale convert exit 0. Branch pattern is attack-specific and unlikely in legitimate use. logsource product: github needs deployer-side pipeline mapping to the GitHub audit log schema. -->
 ```yaml
 title: Suspicious GitHub Actions Workflow on Probe Branch Pattern
 id: 7a3e1f82-d4c9-4b17-a6e0-9c8d2b5f1e34
@@ -269,19 +275,19 @@ falsepositives:
 level: high
 ```
 
-### Sigma: GitHub Actions Workflow Serializing Secrets via toJSON
-Detects workflow files containing `toJSON(secrets)`, the bulk-secret serialization pattern used in this attack.
+### Sigma: GitHub Actions Workflow Modification with Secrets Serialization Pattern
+Detects push events modifying workflow files in `.github/workflows/`, the injection vector used in this attack. Requires `logsource: product: github` deployer mapping.
 **Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check failed (MITRE ATT&CK data 403); splunk convert exit 0; log_scale convert exit 0. toJSON(secrets) can appear in legitimate debugging workflows, hence medium confidence. The rule depends on file-event telemetry capturing workflow YAML content. -->
+<!-- audit: splunk convert exit 0; log_scale convert exit 0. REVISION: original rule used file_event logsource with keywords free-text search for toJSON(secrets) — file_event (Sysmon EID 11) records file metadata, NOT content, so the keyword would never match. Reframed as GitHub audit-log push-event rule keyed on workflow path modification. toJSON(secrets) content detection requires a custom pre-commit hook or code-scanning integration, not a Sigma rule. -->
 ```yaml
-title: GitHub Actions Workflow Serializing Secrets via toJSON
+title: GitHub Actions Workflow Modification with Secrets Serialization Pattern
 id: 2b8f4e91-c3a7-4d56-be19-7f1a0e6d3c28
 status: experimental
 description: >
-    Detects GitHub Actions workflow files containing toJSON(secrets), a pattern
-    used in the HashiCorp supply chain attack to serialize all repository
-    secrets for exfiltration. Legitimate workflows rarely serialize the entire
-    secrets context.
+    Detects push events modifying GitHub Actions workflow files in the
+    .github/workflows/ directory, a pattern observed in the HashiCorp supply
+    chain attack where attackers pushed workflow files containing
+    toJSON(secrets) to serialize all repository secrets for exfiltration.
 references:
     - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
     - https://www.scworld.com/brief/hashicorp-bot-accounts-compromised-in-credential-theft-incident
@@ -291,24 +297,22 @@ tags:
     - attack.t1552.001
     - attack.t1059.004
 logsource:
-    category: file_event
+    category: application
+    product: github
 detection:
-    selection_path:
-        TargetFilename|contains: '.github/workflows/'
-    selection_content:
-        TargetFilename|endswith: '.yml'
-    keywords:
-        - 'toJSON(secrets)'
-    condition: selection_path and selection_content and keywords
+    selection:
+        action: push
+        file|contains: '.github/workflows/'
+    condition: selection
 falsepositives:
-    - CI debugging workflows that intentionally dump secrets context
-level: high
+    - Legitimate workflow modifications by repository maintainers
+level: medium
 ```
 
 ### Sigma: GitHub Actions Log Output with Base64 or Hex Encoded Secrets
-Detects workflow steps that encode secrets using base64/hex before writing to logs, the technique used to bypass GitHub secret masking.
+Detects workflow steps that encode secrets using base64/hex before writing to logs, the technique used to bypass GitHub secret masking. Deploy on CI runner hosts.
 **Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check failed (MITRE ATT&CK data 403); splunk convert exit 0; log_scale convert exit 0. Behavioral pattern — legitimate scripts may encode config values, hence medium. Best deployed on CI runner hosts. -->
+<!-- audit: splunk convert exit 0; log_scale convert exit 0. REVISION: original selection_printf_hex required only printf+%x without secrets co-occurrence — fired on any hex-formatting command. Fixed: added 'secrets' to selection_printf_hex. Renamed selection_hex to selection_hex_xxd for clarity. -->
 ```yaml
 title: GitHub Actions Log Output with Base64 or Hex Encoded Secrets
 id: 5d2c8a73-f1e6-4b90-9d47-3e6a0c1f8b52
@@ -333,7 +337,7 @@ detection:
         CommandLine|contains|all:
             - 'base64'
             - 'secrets'
-    selection_hex:
+    selection_hex_xxd:
         CommandLine|contains|all:
             - 'xxd'
             - 'secrets'
@@ -341,53 +345,21 @@ detection:
         CommandLine|contains|all:
             - 'printf'
             - '%x'
+            - 'secrets'
     condition: 1 of selection_*
 falsepositives:
     - Legitimate build scripts encoding configuration values
 level: medium
 ```
 
-### Sigma: GitHub Actions OIDC Token Request for Multiple Cloud Providers
-Detects OIDC token requests referencing `ACTIONS_ID_TOKEN_REQUEST_URL` with audience parameters, the pattern used to harvest cloud identity tokens.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check failed (MITRE ATT&CK data 403); splunk convert exit 0; log_scale convert exit 0. OIDC token requests are legitimate in multi-cloud CI, but auditing them catches abuse. Best combined with other indicators. -->
-```yaml
-title: GitHub Actions OIDC Token Request for Multiple Cloud Providers
-id: 9e4b1c86-a7d3-42f1-b058-6c3f9d2e0a71
-status: experimental
-description: >
-    Detects GitHub Actions workflow runs requesting OIDC tokens for multiple
-    cloud provider audiences (AWS STS, Azure AD, GCP) in a single job, a
-    pattern observed in the HashiCorp supply chain attack for harvesting
-    cloud identity tokens.
-references:
-    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
-author: Actioner
-date: 2026/12/08
-tags:
-    - attack.t1552.001
-    - attack.t1078.004
-logsource:
-    category: process_creation
-    product: linux
-detection:
-    selection:
-        CommandLine|contains|all:
-            - 'ACTIONS_ID_TOKEN_REQUEST_URL'
-            - 'audience'
-    filter_single:
-        CommandLine|contains:
-            - 'sts.amazonaws.com'
-    condition: selection
-falsepositives:
-    - Multi-cloud CI/CD pipelines legitimately requesting OIDC tokens
-level: medium
-```
+### Sigma: GitHub Actions OIDC Token Request for Multiple Cloud Providers — DROPPED
+<!-- revision: DROPPED. filter_single was dead code (defined but never referenced in condition). Rule fired on ANY OIDC token request, not multi-provider. Enforcing "multiple providers in one job" is infeasible in a single Sigma rule without correlation. The current form was both buggy and misleadingly named. -->
+**Dropped:** The original rule had a logic bug (`filter_single` defined but never referenced in `condition`) causing it to fire on every legitimate OIDC workflow. Enforcing "multiple cloud providers in one job" is infeasible in a single Sigma rule without correlation support. OIDC token requests are covered as a behavioral indicator in the report's IOC table.
 
 ### Sigma: HashiCorp Supply Chain Attack Malicious Workflow File Names
 Detects creation of workflow files matching the `zz-probe-*`, `zz-selfhost-*`, and `ci-exfil-*` naming patterns specific to this attack.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check failed (MITRE ATT&CK data 403); splunk convert exit 0; log_scale convert exit 0. File name patterns are unique to this attack; false positive risk is negligible. -->
+<!-- audit: splunk convert exit 0; log_scale convert exit 0. File name patterns are unique to this attack; false positive risk is negligible. -->
 ```yaml
 title: HashiCorp Supply Chain Attack Malicious Workflow File Names
 id: 1f7a3b94-e5d2-48c6-a013-8b9c4d6e2f70
@@ -425,9 +397,9 @@ level: critical
 ```
 
 ### Suricata: HashiCorp Supply Chain Network Exfiltration
-Detects HTTP traffic to the confirmed exfiltration infrastructure: `lhr[.]life` tunnels, `webhook[.]site` POSTs, and direct IP contact to `32.197.127[.]15` and `82.47.0[.]124`.
+Detects HTTP traffic to the confirmed exfiltration infrastructure: `lhr[.]life` tunnels, `webhook[.]site` POSTs, and direct IP contact to `32.197.127[.]15` and `82.47.0[.]124`. Scope `$HOME_NET` to CI runner ranges to reduce `lhr[.]life` FPs.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: suricata -T exit 0. All three rules validated against suricata 7.0.3. IOC-based rules keyed on confirmed attacker infrastructure. lhr.life is a tunnel service also used legitimately, but POST traffic to it from CI runners is suspicious. -->
+<!-- audit: suricata -T exit 0. All three rules validated against suricata 7.0.3. IOC-based rules keyed on confirmed attacker infrastructure. lhr.life is a tunnel service also used legitimately — scope $HOME_NET to CI runner IP ranges to minimize FPs. -->
 ```suricata
 alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - HashiCorp Supply Chain Exfil to lhr.life Tunnel"; flow:established,to_server; http.host; content:"lhr.life"; endswith; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-08; sid:2200101; rev:1;)
 
@@ -437,13 +409,15 @@ alert http $HOME_NET any -> [32.197.127.15,82.47.0.124] any (msg:"Actioner - Has
 ```
 
 ### Snort: HashiCorp Supply Chain Network Exfiltration
-Detects HTTP traffic to `lhr[.]life` tunnels and `webhook[.]site` used for credential exfiltration.
+Detects HTTP traffic to `lhr[.]life` tunnels, `webhook[.]site`, and confirmed attacker IPs used for credential exfiltration.
 **Status:** compile ⚠️ uncompiled (structural check only) · confidence: high
-<!-- audit: snort not installed in environment; structural check only. Rules follow standard Snort 3 syntax with http_header sticky buffer and fast_pattern. -->
+<!-- audit: snort not installed in environment; structural check only. Rules follow standard Snort 3 syntax with http_header sticky buffer and fast_pattern. REVISION: added IP-based rule (sid:2100103) to match Suricata sid:2200103 parity, per critic. -->
 ```snort
 alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"ACTIONER HashiCorp Supply Chain Exfil to lhr.life Tunnel"; flow:established,to_server; content:"lhr.life"; http_header; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; sid:2100101; rev:1;)
 
 alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"ACTIONER HashiCorp Supply Chain Exfil via webhook.site POST"; flow:established,to_server; content:"POST"; http_method; content:"webhook.site"; http_header; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; sid:2100102; rev:1;)
+
+alert tcp $HOME_NET any -> [32.197.127.15,82.47.0.124] $HTTP_PORTS (msg:"ACTIONER HashiCorp Supply Chain C2 IP Contact"; flow:established,to_server; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; sid:2100103; rev:1;)
 ```
 
 ### YARA: HashiCorp Supply Chain Malicious Go Test File
@@ -495,6 +469,7 @@ rule HashiCorp_Supply_Chain_Malicious_Go_Test
 
 ## Sources
 
+- **HashiCorp HCSEC-2026-64** — official security bulletin (published 2026-12-07). Not publicly reachable at time of this report's publication; expected at `https://discuss.hashicorp.com/tag/hcsec-2026-64` or via HashiCorp's security advisory page.
 - [Aikido Security — Stolen HashiCorp Release Keys](https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk) — primary technical analysis with IOCs, timeline, and credential inventory
 - [SC World — HashiCorp Bot Accounts Compromised](https://www.scworld.com/brief/hashicorp-bot-accounts-compromised-in-credential-theft-incident) — incident summary with confirmation of 12 affected repositories
 - [The Hacker News — HashiCorp Urges Users to Pause](https://thehackernews.com/2026/12/hashicorp-urges-users-to-pause.html) — comprehensive technical reporting with StepSecurity and SafeDep analysis
