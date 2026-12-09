@@ -1,0 +1,26 @@
+# Suricata rules for CVE-2026-142748 (NemesIIS) and CVE-2026-145705 (IIS2Bleed)
+# Author: Actioner
+# Created: 2026-12-09
+
+# CVE-2026-142748: Detect Unicode typographic quote injection in HTTP URI
+# The exploit injects U+201C/U+201D (curly quotes) and U+2028 (line separator)
+# into the URI to break out of VBCodeGenerator ExternalSource directives
+alert http any any -> any any (msg:"Actioner - CVE-2026-142748 NemesIIS Unicode Left Curly Quote U+201C in URI"; flow:established,to_server; http.uri; content:"%e2%80%9c"; nocase; metadata: author Actioner, created_at 2026-12-09, updated_at 2026-12-09, cve CVE-2026-142748, severity critical; classtype:web-application-attack; sid:2200001; rev:2;)
+
+# CVE-2026-142748: Detect U+201D right curly quote in HTTP URI
+alert http any any -> any any (msg:"Actioner - CVE-2026-142748 NemesIIS Unicode Right Curly Quote U+201D in URI"; flow:established,to_server; http.uri; content:"%e2%80%9d"; nocase; metadata: author Actioner, created_at 2026-12-09, updated_at 2026-12-09, cve CVE-2026-142748, severity critical; classtype:web-application-attack; sid:2200007; rev:1;)
+
+# CVE-2026-142748: Detect U+2028 line separator in HTTP URI (key breakout character)
+alert http any any -> any any (msg:"Actioner - CVE-2026-142748 NemesIIS Line Separator U+2028 in URI"; flow:established,to_server; http.uri; content:"%e2%80%a8"; nocase; metadata: author Actioner, created_at 2026-12-09, cve CVE-2026-142748, severity critical; classtype:web-application-attack; sid:2200002; rev:1;)
+
+# CVE-2026-142748: Detect triple-dot traversal combined with WinSxS path access
+alert http any any -> any any (msg:"Actioner - CVE-2026-142748 NemesIIS Triple-Dot Traversal with WinSxS"; flow:established,to_server; http.uri; content:"..."; content:"winsxs"; nocase; metadata: author Actioner, created_at 2026-12-09, cve CVE-2026-142748, severity critical; classtype:web-application-attack; sid:2200003; rev:1;)
+
+# CVE-2026-142748: Detect cookieless session token with traversal pattern
+alert http any any -> any any (msg:"Actioner - CVE-2026-142748 NemesIIS Cookieless Session Traversal"; flow:established,to_server; http.uri; content:"/(S("; content:"..."; metadata: author Actioner, created_at 2026-12-09, cve CVE-2026-142748, severity high; classtype:web-application-attack; sid:2200004; rev:1;)
+
+# CVE-2026-142748: Detect fullwidth quotation mark U+FF02 in URI
+alert http any any -> any any (msg:"Actioner - CVE-2026-142748 NemesIIS Fullwidth Quote U+FF02 in URI"; flow:established,to_server; http.uri; content:"%ef%bc%82"; nocase; metadata: author Actioner, created_at 2026-12-09, cve CVE-2026-142748, severity high; classtype:web-application-attack; sid:2200005; rev:1;)
+
+# CVE-2026-145705: Detect 8.3 short filename enumeration targeting web.config
+alert http any any -> any any (msg:"Actioner - CVE-2026-145705 IIS2Bleed Short Filename Enumeration WEB~1"; flow:established,to_server; http.uri; content:"WEB~1"; nocase; metadata: author Actioner, created_at 2026-12-09, cve CVE-2026-145705, severity medium; classtype:web-application-attack; sid:2200006; rev:1;)

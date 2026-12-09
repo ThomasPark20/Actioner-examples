@@ -1,0 +1,33 @@
+title: NemesIIS CVE-2026-142748 Post-Exploitation - IIS Worker Spawning VB Compiler
+id: d85624c6-893d-43fd-91fb-2557f15e0be5
+status: experimental
+description: >
+    Detects the IIS worker process (w3wp.exe) spawning the Visual Basic compiler
+    (vbc.exe), which is a strong indicator of CVE-2026-142748 exploitation where
+    attacker-controlled VB.NET code is injected into ASP.NET dynamic compilation
+    via the ExternalSource directive. NemesIIS specifically targets VB.NET
+    compilation; csc.exe is excluded as it is legitimately spawned by w3wp.exe
+    during first-time ASPX page compilation.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    - https://thehackernews.com/2026/12/critical-microsoft-aspnet-flaw-enables.html
+    - https://github.com/mr-r3b00t/CVE-2026-142748
+author: Actioner
+date: 2026/12/09
+modified: 2026/12/09
+tags:
+    - attack.t1190
+    - attack.t1059.005
+    - cve.2026.142748
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\w3wp.exe'
+        Image|endswith: '\vbc.exe'
+    condition: selection
+falsepositives:
+    - First-time compilation of VB.NET ASPX pages after deployment or application pool recycle
+    - Development or staging IIS servers where VB.NET code is actively compiled
+level: high

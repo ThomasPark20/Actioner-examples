@@ -1,0 +1,37 @@
+title: IIS Worker Spawning Command Interpreter - Possible Post-Exploitation
+id: 5ed2302f-ff29-4d3d-8cf3-a3994b7a30d4
+status: experimental
+description: >
+    Detects the IIS worker process (w3wp.exe) spawning command interpreters or
+    reconnaissance tools, which may indicate post-exploitation activity following
+    any IIS-based code execution vulnerability. This is a generic companion
+    detection; it is not specific to any single CVE.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    - https://github.com/mr-r3b00t/CVE-2026-142748
+author: Actioner
+date: 2026/12/09
+modified: 2026/12/09
+tags:
+    - attack.t1190
+    - attack.t1059.001
+    - attack.t1059.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\w3wp.exe'
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\whoami.exe'
+            - '\net.exe'
+            - '\net1.exe'
+            - '\certutil.exe'
+    condition: selection
+falsepositives:
+    - Legitimate scheduled tasks or health checks launched through IIS worker processes
+    - PHP or CGI applications that shell out for system commands
+level: medium
