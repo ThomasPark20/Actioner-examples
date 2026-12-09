@@ -1,0 +1,27 @@
+title: ExtendThemes Supply Chain - Fake WP Object Cache Extension Plugin Upload
+id: 814137aa-73ab-4c9e-b96b-49616cb41ffa
+status: experimental
+description: >
+  Detects HTTP requests to cache-rebuild.php within the fake "WP Object Cache
+  Extension" plugin used in the ExtendThemes supply chain attack. This script
+  creates a hidden admin and writes a must-use backdoor plugin. The path is
+  highly specific to this attack.
+references:
+  - https://www.bleepingcomputer.com/news/security/extendthemes-supply-chain-attack-creates-rogue-wordpress-admins/
+  - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+  - https://blog.ostorlab.co/kubio-extendthemes-admin-takeover.html
+author: Actioner
+date: 2026/12/09
+tags:
+  - attack.t1195.002
+  - attack.t1505.003
+logsource:
+  category: webserver
+  service: access
+detection:
+  selection_cache_rebuild:
+    cs-uri-path|contains: '/wp-content/plugins/wp-object-cache-ext/cache-rebuild.php'
+  condition: selection_cache_rebuild
+falsepositives:
+  - None expected; the wp-object-cache-ext/cache-rebuild.php path is unique to this attack
+level: critical

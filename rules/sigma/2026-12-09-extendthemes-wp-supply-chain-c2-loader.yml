@@ -1,0 +1,27 @@
+title: ExtendThemes Supply Chain - Kiingxross C2 Loader Script Request
+id: c29f9544-0eb3-4ac3-baef-0cdf103203fe
+status: experimental
+description: >
+  Detects DNS queries or HTTP requests to kiingxross.com, the C2 domain used
+  in the ExtendThemes supply chain attack to serve the malicious loader.js
+  JavaScript payload via the /c-assets/ path.
+references:
+  - https://www.bleepingcomputer.com/news/security/extendthemes-supply-chain-attack-creates-rogue-wordpress-admins/
+  - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+  - https://blog.ostorlab.co/kubio-extendthemes-admin-takeover.html
+author: Actioner
+date: 2026/12/09
+tags:
+  - attack.t1195.002
+  - attack.t1059.007
+logsource:
+  category: proxy
+detection:
+  selection_domain:
+    r-dns|contains: 'kiingxross.com'
+  selection_url:
+    cs-uri|contains: 'kiingxross.com'
+  condition: selection_domain or selection_url
+falsepositives:
+  - None expected; kiingxross.com is an attacker-controlled domain
+level: critical

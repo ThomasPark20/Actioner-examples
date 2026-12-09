@@ -1,7 +1,7 @@
 # ExtendThemes WordPress Supply Chain Attack -- Rogue Admin Creation via Poisoned Notification Feeds
 
 **Date:** 2026-12-09
-**Author:** Actioner (DRAFT)
+**Author:** Actioner
 **Confidence:** High
 **Severity:** Critical
 
@@ -143,33 +143,30 @@ The must-use plugin in `wp-content/mu-plugins/` provided persistent backdoor acc
 
 ### Sigma Rules
 
+<!-- revision: condition changed from OR to AND to require both /wp-admin/x 404 and user-new.php together; OR logic caused any user-new.php request to fire -->
 **1. Rogue WordPress Admin Creation Sequence**
-- File: `extendthemes-wp-supply-chain-admin-creation.yml`
+- File: `2026-12-09-extendthemes-wp-supply-chain-admin-creation.yml`
 - ID: `d21fef52-2465-47c5-a5e7-4621be4609cd`
 - Compile status: Compiles (Splunk + LogScale convert successful)
 - Confidence: High
-- Detects the /wp-admin/x broken-image 404 and user-new.php access patterns in web server logs.
+- Detects the /wp-admin/x broken-image 404 AND user-new.php access patterns together in web server logs, indicating the attack chain rather than normal admin activity.
 
+<!-- revision: removed selection_plugin_upload as standalone match (any plugin upload would fire); kept only the highly-specific cache-rebuild.php path -->
 **2. Fake WP Object Cache Extension Plugin Upload**
-- File: `extendthemes-wp-supply-chain-fake-plugin.yml`
+- File: `2026-12-09-extendthemes-wp-supply-chain-fake-plugin.yml`
 - ID: `814137aa-73ab-4c9e-b96b-49616cb41ffa`
 - Compile status: Compiles (Splunk + LogScale convert successful)
-- Confidence: High
-- Detects plugin upload requests and cache-rebuild.php access.
+- Confidence: High (upgraded to Critical level)
+- Detects HTTP requests to the attack-specific cache-rebuild.php path within the fake wp-object-cache-ext plugin directory.
 
 **3. Kiingxross C2 Loader Script Request**
-- File: `extendthemes-wp-supply-chain-c2-loader.yml`
+- File: `2026-12-09-extendthemes-wp-supply-chain-c2-loader.yml`
 - ID: `c29f9544-0eb3-4ac3-baef-0cdf103203fe`
 - Compile status: Compiles (Splunk + LogScale convert successful)
 - Confidence: High
 - Detects proxy/DNS requests to the kiingxross.com C2 domain.
 
-**4. Poisoned Notification Feed Access**
-- File: `extendthemes-wp-supply-chain-notification-feed.yml`
-- ID: `8cd8844c-5737-40cf-9c4b-b812f1bb6f37`
-- Compile status: Compiles (Splunk + LogScale convert successful)
-- Confidence: Medium
-- Detects outbound requests to the poisoned ExtendThemes and KubioBuilder notification API endpoints.
+<!-- revision: DROPPED Sigma rule "Poisoned Notification Feed Access" (notification-feed.yml / ID 8cd8844c) -- detects normal plugin behavior (legitimate endpoint accessed by all Kubio installations), not the attack -->
 
 ### YARA Rules
 
@@ -183,15 +180,17 @@ The must-use plugin in `wp-content/mu-plugins/` provided persistent backdoor acc
 - Confidence: Medium
 - Detects the must-use backdoor plugin pattern (gzinflate + eval in mu-plugins context).
 
+<!-- revision: removed standalone $c2_loader_path alternative -- /c-assets/ alone is too generic; now requires $c2_domain in all paths -->
 **3. ExtendThemes_Supply_Chain_C2_Domain**
 - Compile status: Compiles (yarac clean)
 - Confidence: High
-- Detects references to kiingxross.com C2 domain in files.
+- Detects references to kiingxross.com C2 domain in files. The /c-assets/ path string is only matched when combined with the C2 domain to prevent false positives.
 
+<!-- revision: second condition alternative now requires $kubio_notif specifically instead of allowing $loader_js -- bare notification IDs + loader.js is too broad -->
 **4. ExtendThemes_Supply_Chain_Poisoned_Notification**
 - Compile status: Compiles (yarac clean)
 - Confidence: High
-- Detects poisoned notification payloads with onerror XSS injection targeting ExtendThemes plugins.
+- Detects poisoned notification payloads with onerror XSS injection targeting ExtendThemes plugins. Notification ID matching now requires the kubio_remote_notifications transient key for specificity.
 
 ### Suricata Rules
 
@@ -205,22 +204,14 @@ The must-use plugin in `wp-content/mu-plugins/` provided persistent backdoor acc
 - Confidence: High
 - Alerts on specific loader.js path on the C2 domain.
 
-**3. SID 2200003 - ExtendThemes Poisoned Feed kubiobuilder**
-- Compile status: Compiles (suricata -T clean)
-- Confidence: Medium
-- Alerts on requests to the kubiobuilder.com notification endpoint.
+<!-- revision: DROPPED SID 2200003 (Poisoned Feed kubiobuilder) and SID 2200004 (Poisoned Feed extendthemes) -- these detect normal plugin behavior (legitimate endpoints accessed by all Kubio/ExtendThemes installations), not the attack itself -->
 
-**4. SID 2200004 - ExtendThemes Poisoned Feed extendthemes**
-- Compile status: Compiles (suricata -T clean)
-- Confidence: Medium
-- Alerts on requests to the extendthemes.com notification endpoint.
-
-**5. SID 2200005 - ExtendThemes Fake Plugin cache-rebuild Access**
+**3. SID 2200005 - ExtendThemes Fake Plugin cache-rebuild Access**
 - Compile status: Compiles (suricata -T clean)
 - Confidence: High
 - Alerts on HTTP requests to cache-rebuild.php in the fake plugin path.
 
-**6. SID 2200006 - ExtendThemes Broken Image Indicator wp-admin-x**
+**4. SID 2200006 - ExtendThemes Broken Image Indicator wp-admin-x**
 - Compile status: Compiles (suricata -T clean)
 - Confidence: Medium
 - Alerts on the characteristic /wp-admin/x request generated by the broken image in the poisoned notification.
