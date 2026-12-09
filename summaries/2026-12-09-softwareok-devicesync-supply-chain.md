@@ -1,7 +1,7 @@
 # SoftwareOK Supply Chain Attack: DeviceSync RAT and KKKD Native Backdoor
 
 **Date:** 2026-12-09  
-**Status:** DRAFT  
+**Status:** FINAL  
 **Confidence:** High  
 **TLP:** CLEAR  
 
@@ -274,7 +274,13 @@ The native backdoors use a modular plugin system:
 - **File:** `softwareok_devicesync_c2_connection.yml`
 - **Compile status:** ✅ Compiles (Splunk + CrowdStrike LogScale)
 - **Confidence:** High
-- **Detection:** Network connections to known C2 IP:port combinations
+- **Detection:** Network connections to known C2 IP:port combinations (specific IP+port pairs only)
+
+#### 7b. SoftwareOK DeviceSync Associated Infrastructure Connection (Medium Confidence)
+- **File:** `softwareok_devicesync_c2_associated_infra.yml`
+- **Compile status:** ✅ Compiles (Splunk + CrowdStrike LogScale)
+- **Confidence:** Medium
+- **Detection:** Network connections to Alibaba Cloud IPs (47.238.75.255, 47.238.204.139) associated with the campaign. These cloud-hosted IPs may be reassigned; correlate with other DeviceSync indicators before actioning.
 
 #### 8. SoftwareOK DeviceSync AI/ML Software Discovery
 - **File:** `softwareok_ai_recon.yml`
@@ -307,19 +313,18 @@ The native backdoors use a modular plugin system:
 #### 12-21. SoftwareOK DeviceSync Network Detection Suite (10 rules)
 - **File:** `softwareok_devicesync.rules`
 - **Compile status:** ✅ Compiles
-- **Confidence:** High
 - **SIDs:** 2200001-2200010
 - **Coverage:**
-  - SID 2200001: DNS lookup for c1a2.top
-  - SID 2200002: DNS lookup for cloudfronts.top
-  - SID 2200003: Python RAT C2 (8.210.69.51:9876)
-  - SID 2200004: Python RAT C2 (8.210.69.51:9092)
-  - SID 2200005: Campaign C2 (47.238.130.37:443)
-  - SID 2200006: KKKD C2 winhost (8.210.203.136:443)
-  - SID 2200007: KKKD C2 backgroundTask (47.239.64.37:7006-7007)
-  - SID 2200008: KKKD C2 backgroundTask (8.210.20.147:443)
-  - SID 2200009: HTTP download from mail.c1a2.top/dl/
-  - SID 2200010: Associated infrastructure IPs
+  - SID 2200001: DNS lookup for c1a2.top (High confidence)
+  - SID 2200002: DNS lookup for cloudfronts.top (High confidence)
+  - SID 2200003: Python RAT C2 (8.210.69.51:9876) (High confidence)
+  - SID 2200004: Python RAT C2 (8.210.69.51:9092) (High confidence)
+  - SID 2200005: Campaign C2 (47.238.130.37:443) (High confidence)
+  - SID 2200006: KKKD C2 winhost (8.210.203.136:443) (High confidence)
+  - SID 2200007: KKKD C2 backgroundTask (47.239.64.37:7006-7007) (High confidence)
+  - SID 2200008: KKKD C2 backgroundTask (8.210.20.147:443) (High confidence)
+  - SID 2200009: HTTP download from mail.c1a2.top/dl/ (High confidence)
+  - SID 2200010: Associated infrastructure IPs (Medium confidence -- Alibaba Cloud IPs may be reassigned; validate before blocking)
 
 ---
 
@@ -347,6 +352,3 @@ For organizations using Microsoft Defender, the following detections are availab
 ## Sources
 
 - [Microsoft Security Blog: Unpacking the SoftwareOK attack chain](https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/)
-- [AhnLab ASEC: Software Supply Chain Attack via the Official SoftwareOK Website](https://asec.ahnlab.com/)
-- [EnterProtect: Q-Dir and DesktopOK Supply Chain Attack Threat Advisory](https://enterprotect.com/)
-- [Bleeping Computer: Q-Dir and DesktopOK Windows utilities compromised to push Python RAT](https://www.bleepingcomputer.com/)
