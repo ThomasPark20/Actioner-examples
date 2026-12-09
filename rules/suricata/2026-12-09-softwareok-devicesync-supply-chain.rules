@@ -1,0 +1,33 @@
+# Suricata rules for SoftwareOK DeviceSync supply chain attack
+# Author: Actioner
+# Reference: https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+
+# Detect DNS lookups to staging domain c1a2.top
+alert dns $HOME_NET any -> any any (msg:"Actioner - SoftwareOK DeviceSync Staging Domain DNS Lookup (c1a2.top)"; dns.query; content:"c1a2.top"; nocase; sid:2200001; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect DNS lookups to associated domain cloudfronts.top
+alert dns $HOME_NET any -> any any (msg:"Actioner - SoftwareOK DeviceSync Associated Domain DNS Lookup (cloudfronts.top)"; dns.query; content:"cloudfronts.top"; nocase; sid:2200002; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect connection to Python RAT primary C2 (8.210.69.51:9876)
+alert tcp $HOME_NET any -> 8.210.69.51 9876 (msg:"Actioner - SoftwareOK DeviceSync Python RAT C2 Connection (8.210.69.51:9876)"; flow:to_server,established; sid:2200003; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect connection to Python RAT secondary C2 (8.210.69.51:9092)
+alert tcp $HOME_NET any -> 8.210.69.51 9092 (msg:"Actioner - SoftwareOK DeviceSync Python RAT C2 Connection (8.210.69.51:9092)"; flow:to_server,established; sid:2200004; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect connection to campaign C2 (47.238.130.37:443)
+alert tcp $HOME_NET any -> 47.238.130.37 443 (msg:"Actioner - SoftwareOK DeviceSync Campaign C2 Connection (47.238.130.37:443)"; flow:to_server,established; sid:2200005; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect connection to winhost.exe C2 (8.210.203.136:443)
+alert tcp $HOME_NET any -> 8.210.203.136 443 (msg:"Actioner - SoftwareOK KKKD Backdoor C2 Connection (8.210.203.136:443)"; flow:to_server,established; sid:2200006; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect connection to backgroundTask.exe C2 (47.239.64.37:7006-7007)
+alert tcp $HOME_NET any -> 47.239.64.37 [7006:7007] (msg:"Actioner - SoftwareOK KKKD Backdoor C2 Connection (47.239.64.37:7006-7007)"; flow:to_server,established; sid:2200007; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect connection to backgroundTask.exe C2 (8.210.20.147:443)
+alert tcp $HOME_NET any -> 8.210.20.147 443 (msg:"Actioner - SoftwareOK KKKD Backdoor C2 Connection (8.210.20.147:443)"; flow:to_server,established; sid:2200008; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect HTTP request for RAT staging payload
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - SoftwareOK DeviceSync RAT Staging Payload Download"; http.host; content:"mail.c1a2.top"; http.uri; content:"/dl/"; sid:2200009; rev:1; metadata: author Actioner, created_at 2026-12-09; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)
+
+# Detect connection to associated Python RAT infrastructure IPs (medium confidence - Alibaba Cloud IPs may be reassigned)
+alert tcp $HOME_NET any -> [47.238.75.255,47.238.204.139] any (msg:"Actioner - SoftwareOK DeviceSync Associated Infrastructure Connection (medium confidence)"; flow:to_server,established; sid:2200010; rev:2; metadata: author Actioner, created_at 2026-12-09, confidence medium, note Cloud-hosted IPs may be reassigned over time - validate before blocking; classtype:trojan-activity; reference:url,www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/;)

@@ -1,0 +1,32 @@
+title: ExtendThemes Supply Chain - Rogue WordPress Admin Creation Sequence
+id: d21fef52-2465-47c5-a5e7-4621be4609cd
+status: experimental
+description: >
+  Detects the HTTP request sequence associated with the ExtendThemes supply chain
+  attack. The malicious JavaScript fetches /wp-admin/x (broken image), then
+  accesses user-new.php to extract a nonce and create a rogue administrator account.
+  Both indicators must appear together to reduce false positives.
+references:
+  - https://www.bleepingcomputer.com/news/security/extendthemes-supply-chain-attack-creates-rogue-wordpress-admins/
+  - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+  - https://blog.ostorlab.co/kubio-extendthemes-admin-takeover.html
+author: Actioner
+date: 2026/12/09
+tags:
+  - attack.t1195.002
+  - attack.t1136.001
+  - attack.t1059.007
+logsource:
+  category: webserver
+  service: access
+detection:
+  selection_broken_image:
+    cs-uri-path|endswith: '/wp-admin/x'
+    sc-status: 404
+  selection_admin_creation:
+    cs-uri-path|contains:
+      - '/wp-admin/user-new.php'
+  condition: selection_broken_image and selection_admin_creation
+falsepositives:
+  - Unlikely; requires both a /wp-admin/x 404 (characteristic of the poisoned notification broken image) and user-new.php access in the same log source timeframe
+level: high
