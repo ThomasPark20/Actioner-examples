@@ -25,32 +25,7 @@ rule Exploit_NemesIIS_CVE_2026_142748_ASPX_Payload
         (1 of ($vbc*) or 1 of ($traverse*))
 }
 
-rule Exploit_NemesIIS_CVE_2026_142748_TDGate_Stager
-{
-    meta:
-        description = "Detects obfuscated PowerShell stager associated with TDGate/td-agent delivery, observed in NemesIIS post-exploitation campaigns"
-        author = "Actioner"
-        date = "2026-12-10"
-        reference = "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
-        severity = "high"
-
-    strings:
-        $ps_enc = "-encodedcommand" ascii nocase fullword
-        $ps_bypass = "-executionpolicy" ascii nocase
-        $ps_hidden = "-windowstyle hidden" ascii nocase
-        $tdgate1 = "td-agent" ascii nocase
-        $tdgate2 = "TDGate" ascii nocase
-        $certutil = "certutil" ascii nocase
-        $urlcache = "urlcache" ascii nocase
-        $split = "-split" ascii nocase
-        $iex = "IEX" ascii nocase
-        $downloadstring = "DownloadString" ascii nocase
-
-    condition:
-        filesize < 1MB and
-        (
-            (1 of ($tdgate*)) or
-            ($certutil and $urlcache and $split) or
-            ($ps_enc and ($ps_bypass or $ps_hidden) and ($iex or $downloadstring))
-        )
-}
+/* revision: TDGate/FinalNimAgent stager rule DROPPED — "td-agent" (nocase) collides with
+   Treasure Data's widely-deployed log collector (FP trap); remaining branches (certutil,
+   encoded PS) are generic post-exploitation patterns, not NemesIIS-specific. No viable
+   TDGate-specific detection without published IOCs. */
