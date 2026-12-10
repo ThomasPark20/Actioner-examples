@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:WHITE
 Date: 2026-12-10
-Version: 1.0 (DRAFT)
+Version: 1.1 (REVISED)
 
 ## Executive Summary
 
@@ -213,18 +213,18 @@ grep -rn 'id-token.*write' .github/workflows/
 These detections target the specific network indicators (exfiltration IPs, lhr.life tunnels, euploading.com, webhook.site endpoints) and file-level artifacts (malicious workflow files, Go test probes) from the HashiCorp CI/CD attack. All Sigma rules convert to Splunk and CrowdStrike LogScale; YARA rules are sample-tested. Snort rules validated against Snort 2.9.
 
 ### Sigma: DNS Query to lhr.life Tunnel Used in HashiCorp Exfiltration
-Detects DNS queries to lhr.life subdomains, the tunneling service used to exfiltrate stolen CI/CD credentials.
+Detects DNS queries to the two specific lhr.life tunnel subdomains used to exfiltrate stolen CI/CD credentials.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check blocked by proxy (MITRE ATT&CK data fetch 403); splunk convert exit 0 (QueryName="*.lhr.life"); log_scale convert exit 0 (QueryName=/\.lhr\.life$/i). Values are real (not defanged). lhr.life is a legitimate tunneling service, but the specific subdomains used are attacker-generated. -->
+<!-- audit: sigma check blocked by proxy (MITRE ATT&CK data fetch 403); splunk convert exit 0; log_scale convert exit 0. Narrowed from broad *.lhr.life to two exact attacker subdomains per critic review. ATT&CK tag corrected from T1071.001 (Web Protocols) to T1071.004 (DNS). -->
 ```yaml
 title: DNS Query to lhr.life Tunnel Used in HashiCorp CI/CD Exfiltration
 id: 7a3e1f4b-9c82-4d6e-b5a1-3f8d2e7c0a94
 status: experimental
 description: >
-    Detects DNS queries to lhr.life subdomains, a tunneling service used by
+    Detects DNS queries to the two specific lhr.life tunnel endpoints used by
     attackers to exfiltrate credentials stolen from HashiCorp CI/CD systems
-    on 5 December 2026. Two specific tunnel endpoints were observed:
-    7feffc3d6d4b50.app.lhr.life and 196135808be492.app.lhr.life.
+    on 5 December 2026: 7feffc3d6d4b50.app.lhr.life and
+    196135808be492.app.lhr.life.
 references:
     - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
     - https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844
@@ -232,16 +232,17 @@ author: Actioner
 date: 2026-12-10
 tags:
     - attack.t1567
-    - attack.t1071.001
+    - attack.t1071.004
 logsource:
     category: dns_query
 detection:
     selection:
         QueryName|endswith:
-            - '.lhr.life'
+            - '7feffc3d6d4b50.app.lhr.life'
+            - '196135808be492.app.lhr.life'
     condition: selection
 falsepositives:
-    - Legitimate use of lhr.life tunnel service by developers
+    - None expected; these are attacker-specific tunnel subdomains
 level: high
 ```
 
@@ -341,15 +342,17 @@ alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - HTTP to eu
 ```
 
 ### Suricata: HTTP POST to HashiCorp Exfiltration Infrastructure
-Detects HTTP POST to `32.197.127[.]15` on the `/secrets` and `/oidc` exfiltration paths, and DNS queries to `lhr[.]life` tunnels.
+Detects HTTP POST to `32.197.127[.]15` on the `/secrets` and `/oidc` exfiltration paths, DNS queries to the two specific `lhr[.]life` tunnel subdomains, and HTTP to `euploading[.]com`.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: suricata -T exit 0 (Suricata 7.0.3). Rules use dot-notation sticky buffers. -->
+<!-- audit: suricata -T exit 0 (Suricata 7.0.3). Rules use dot-notation sticky buffers. DNS rules narrowed from broad lhr.life to exact attacker subdomains per critic review. -->
 ```suricata
 alert http $HOME_NET any -> 32.197.127.15 any (msg:"Actioner - HTTP POST to HashiCorp CI/CD Exfiltration IP 32.197.127.15"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/secrets"; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200101; rev:1;)
 
 alert http $HOME_NET any -> 32.197.127.15 any (msg:"Actioner - HTTP POST OIDC Token Exfil to HashiCorp CI/CD Attacker IP"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/oidc"; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200102; rev:1;)
 
-alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to lhr.life Tunnel Used in HashiCorp Exfiltration"; flow:to_server; dns.query; content:"lhr.life"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200103; rev:1;)
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to lhr.life Tunnel (7feffc3d6d4b50) Used in HashiCorp Exfiltration"; flow:to_server; dns.query; content:"7feffc3d6d4b50.app.lhr.life"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200103; rev:2;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to lhr.life Tunnel (196135808be492) Used in HashiCorp Exfiltration"; flow:to_server; dns.query; content:"196135808be492.app.lhr.life"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200105; rev:1;)
 
 alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - HTTP to euploading.com HashiCorp Attack Infrastructure"; flow:established,to_server; http.host; content:"euploading.com"; fast_pattern; classtype:trojan-activity; reference:url,discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844; metadata:author Actioner, created_at 2026-12-10; sid:2200104; rev:1;)
 ```
@@ -445,6 +448,8 @@ rule SupplyChain_HashiCorp_CICD_GoTest_Exfil
 - [CyberScoop - HashiCorp Restricts Software Releases After CI/CD Credential Theft](https://cyberscoop.com/hashicorp-restricts-software-releases-ci-cd-credential-theft/) -- News coverage with context on the Aikido research and HashiCorp response
 - [BleepingComputer - HashiCorp Confirms Terraform Cloud Breach, Suspends Services](https://www.bleepingcomputer.com/news/security/hashicorp-confirms-terraform-cloud-breach-suspends-services/) -- Coverage of the HCP Terraform suspension and investigation status
 - [Masterpoint - The Terraform Cloud Security Incident](https://masterpoint.io/blog/terraform-cloud-security-incident/) -- Practitioner guidance on impact assessment and remediation for HCP Terraform users
+
+<!-- revision: v1.1 2026-12-10 — Sigma DNS rule narrowed from broad *.lhr.life to two exact attacker subdomains (option a); ATT&CK tag corrected T1071.001→T1071.004. Suricata DNS rule split into two rules for the same two exact subdomains. All other rules unchanged per critic verdict. -->
 
 ---
 *Report generated by Actioner*

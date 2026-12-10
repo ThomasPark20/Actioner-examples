@@ -1,0 +1,28 @@
+title: ExtendThemes WP Feed Poisoning - Malicious Must-Use Plugin File Creation
+id: 9c5f3d4a-1e6b-4a0f-d7c8-f9a4b3e5c6d1
+status: experimental
+description: >
+    Detects creation of must-use plugin files matching the naming pattern used by the
+    ExtendThemes feed poisoning attack. The malware drops PHP files in wp-content/mu-plugins/
+    with names like class-wp-query-filter-<6hex>.php, wp-session-handler-<6hex>.php,
+    class-wp-cache-<6hex>.php, or wp-core-utils-<6hex>.php.
+    NOTE: The |re modifier is not supported by all Sigma backends; verify portability before deploying.
+references:
+    - https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+author: Actioner
+date: 2026/12/10
+tags:
+    - attack.t1505.003
+    - attack.t1036.005
+logsource:
+    category: file_event
+detection:
+    selection_path:
+        TargetFilename|contains: '/mu-plugins/'
+    selection_name:
+        TargetFilename|re: '(class-wp-query-filter|wp-session-handler|class-wp-cache|wp-core-utils)-[0-9a-f]{6}\.php$'
+    condition: selection_path and selection_name
+falsepositives:
+    - Legitimate WordPress plugins using similar naming conventions in mu-plugins (rare)
+level: high

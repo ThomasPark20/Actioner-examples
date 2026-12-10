@@ -1,0 +1,30 @@
+title: Network Connection to HashiCorp CI/CD Exfiltration Infrastructure
+id: b2d4e6f8-1a3c-5b7d-9e0f-4c8a2d6e1b3f
+status: experimental
+description: >
+    Detects network connections to IP addresses used to exfiltrate credentials
+    stolen from HashiCorp CI/CD systems on 5 December 2026. 32.197.127.15 was
+    the primary HTTP exfil endpoint (ports 8443, 18739). 82.47.0.124 was used
+    to test webhook deployments. 154.192.25.245 and 84.75.40.249 are listed
+    in HashiCorp's indicator set.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844
+author: Actioner
+date: 2026-12-10
+tags:
+    - attack.t1041
+    - attack.t1567
+logsource:
+    category: firewall
+detection:
+    selection:
+        dst_ip:
+            - '32.197.127.15'
+            - '82.47.0.124'
+            - '154.192.25.245'
+            - '84.75.40.249'
+    condition: selection
+falsepositives:
+    - Unlikely; these IPs are specific attacker infrastructure
+level: critical

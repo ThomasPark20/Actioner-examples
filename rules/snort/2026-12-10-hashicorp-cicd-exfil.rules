@@ -1,0 +1,5 @@
+alert tcp $HOME_NET any -> 32.197.127.15 any (msg:"Actioner - HTTP POST to HashiCorp CI/CD Exfiltration IP 32.197.127.15"; flow:established,to_server; content:"POST"; http_method; content:"/secrets"; http_uri; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; sid:2100101; rev:1;)
+
+alert tcp $HOME_NET any -> 32.197.127.15 any (msg:"Actioner - HTTP POST OIDC Token Exfil to HashiCorp CI/CD Attacker IP"; flow:established,to_server; content:"POST"; http_method; content:"/oidc"; http_uri; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; sid:2100102; rev:1;)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - HTTP to euploading.com HashiCorp Attack Infra"; flow:established,to_server; content:"euploading.com"; http_header; fast_pattern; classtype:trojan-activity; reference:url,discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844; sid:2100103; rev:1;)

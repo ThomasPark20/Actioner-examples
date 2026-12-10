@@ -257,7 +257,7 @@ level: critical
 ### Sigma: Malicious Must-Use Plugin File Creation
 Detects creation of PHP files in mu-plugins/ matching the naming convention used by this campaign's persistence mechanism.
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma check failed (MITRE data 403); splunk convert exit 0; log_scale convert exit 0. file_event category, TargetFilename with regex for precise pattern. Regex matches 4 known stem names + 6-hex suffix. -->
+<!-- audit: sigma check failed (MITRE data 403); splunk convert exit 0; log_scale convert exit 0. file_event category, TargetFilename with regex for precise pattern. Regex matches 4 known stem names + 6-hex suffix. NOTE: |re modifier is not supported by all Sigma backends; verify portability before deploying. -->
 ```yaml
 title: ExtendThemes WP Feed Poisoning - Malicious Must-Use Plugin File Creation
 id: 9c5f3d4a-1e6b-4a0f-d7c8-f9a4b3e5c6d1
@@ -288,39 +288,8 @@ falsepositives:
 level: high
 ```
 
-### Sigma: Poisoned Notification Feed Access
-Detects web server access to the poisoned ExtendThemes notification feed endpoints; informational -- correlate with C2 indicators.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma check failed (MITRE data 403); splunk convert exit 0; log_scale convert exit 0. webserver logsource. Feed access alone is normal plugin behavior; this rule is informational and must be correlated. -->
-```yaml
-title: ExtendThemes WP Feed Poisoning - Poisoned Notification Feed Access
-id: 0d6a4e5b-2f7c-4b1a-e8d9-a0b5c4f6d7e2
-status: experimental
-description: >
-    Detects web server access to the notification feed endpoints used by the affected
-    ExtendThemes plugins. These feeds were poisoned to inject malicious JavaScript.
-    Should be correlated with other indicators - feed access alone is normal plugin behavior.
-references:
-    - https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html
-    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
-author: Actioner
-date: 2026/12/10
-tags:
-    - attack.t1195.002
-logsource:
-    category: webserver
-detection:
-    selection_kubio:
-        cs-uri-stem|contains: '/wp-json/wp/v2/notification'
-        cs-host|endswith: 'kubiobuilder.com'
-    selection_extend:
-        cs-uri-stem|contains: '/wp-json/extendthemes/v1/notifications'
-        cs-host|endswith: 'extendthemes.com'
-    condition: selection_kubio or selection_extend
-falsepositives:
-    - Normal plugin update check traffic (this rule is informational; correlate with C2 indicators)
-level: medium
-```
+### ~~Sigma: Poisoned Notification Feed Access~~ (DROPPED)
+Dropped during review: extreme false-positive rate -- every WordPress site running affected plugins queries these endpoints on every admin page load, making the rule unactionable without correlation that reduces it to the C2 rules above.
 
 ### Snort: C2 Loader HTTP Request
 Detects outbound HTTP requests to the kiingxross[.]com C2 server for the malicious loader.js file.
@@ -348,8 +317,8 @@ alert dns $HOME_NET any -> any any (msg:"Actioner - ExtendThemes WP Feed Poisoni
 
 ### YARA: Malicious Must-Use Plugin
 Detects PHP files matching the must-use plugin pattern used to hide rogue admin accounts.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: yarac exit 0. Keys on distinctive mu-plugin function names (pre_user_query, pre_count_users) combined with admin-hiding behavior strings and C2 domain. -->
+**Status:** compile ✅ compiles · confidence: medium
+<!-- audit: yarac exit 0. Keys on distinctive mu-plugin function names (pre_user_query, pre_count_users) combined with admin-hiding behavior strings and C2 domain. Non-C2 branch tightened to 2 of name + all func + all hide per critic review. -->
 ```yara
 rule Supply_Chain_ExtendThemes_WP_Feed_Poisoning_MU_Plugin
 {
@@ -374,33 +343,12 @@ rule Supply_Chain_ExtendThemes_WP_Feed_Poisoning_MU_Plugin
     condition:
         filesize < 100KB and
         ($c2 or
-        (1 of ($name*) and 1 of ($func*) and 1 of ($hide*)))
+        (2 of ($name*) and all of ($func*) and all of ($hide*)))
 }
 ```
 
-### YARA: Fake Plugin Decoy
-Detects the fake "WP Object Cache Extension" plugin used as a decoy in conjunction with the C2 domain.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: yarac exit 0. Requires both the distinctive fake plugin name and C2 domain to reduce false positives; the plugin name alone is too generic. -->
-```yara
-rule Supply_Chain_ExtendThemes_WP_Feed_Poisoning_Fake_Plugin
-{
-    meta:
-        description = "Detects the fake 'WP Object Cache Extension' plugin installed by the ExtendThemes WordPress feed poisoning attack as a decoy."
-        author = "Actioner"
-        date = "2026-12-10"
-        reference = "https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html"
-        severity = "medium"
-
-    strings:
-        $plugin_name = "WP Object Cache Extension" ascii wide
-        $c2 = "kiingxross" ascii
-
-    condition:
-        filesize < 500KB and
-        $plugin_name and $c2
-}
-```
+### ~~YARA: Fake Plugin Decoy~~ (DROPPED)
+Dropped during review: the C2 domain string is unlikely to appear in the decoy plugin file, making the rule effectively dead (the decoy contains no functional code or C2 references).
 
 ### YARA: Malicious JavaScript Loader
 Detects the JavaScript loader served from kiingxross[.]com that creates rogue admin accounts via WordPress REST API.
@@ -414,7 +362,7 @@ rule Supply_Chain_ExtendThemes_WP_Feed_Poisoning_JS_Loader
         author = "Actioner"
         date = "2026-12-10"
         reference = "https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html"
-        severity = "critical"
+        severity = "high"
 
     strings:
         $c2_domain = "kiingxross.com" ascii wide
@@ -445,6 +393,8 @@ rule Supply_Chain_ExtendThemes_WP_Feed_Poisoning_JS_Loader
 - [The Hacker News](https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html) — primary reporting with attack chain details, affected plugins, and IOCs
 - [Wordfence Blog](https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/) — original research by Alex Thomas; primary technical analysis (content not fully accessible from this environment)
 - [WordPress Trac Changeset 3847805](https://plugins.trac.wordpress.org/changeset/3847805/kubio) — Kubio plugin fix adding output escaping to notification rendering
+
+<!-- revision: v1.1 2026-12-10 — Critic NEEDS-REVISION applied. Dropped Sigma "Poisoned Notification Feed Access" (FP rate) and YARA "Fake Plugin Decoy" (dead rule). Fixed ATT&CK: T1136.003→T1136.001, T1505.004→T1505.003, T1189 annotated as loose. Removed attack.t1059.007 from DNS and proxy Sigma rules. Tightened YARA MU-Plugin non-C2 branch (2 of name + all func + all hide). Downgraded JS Loader severity critical→high. Added |re portability caveat to mu-plugin Sigma rule. -->
 
 ---
 *Report generated by Actioner*
