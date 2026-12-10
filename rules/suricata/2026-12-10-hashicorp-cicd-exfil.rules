@@ -1,0 +1,9 @@
+alert http $HOME_NET any -> 32.197.127.15 any (msg:"Actioner - HTTP POST to HashiCorp CI/CD Exfiltration IP 32.197.127.15"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/secrets"; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200101; rev:1;)
+
+alert http $HOME_NET any -> 32.197.127.15 any (msg:"Actioner - HTTP POST OIDC Token Exfil to HashiCorp CI/CD Attacker IP"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/oidc"; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200102; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to lhr.life Tunnel (7feffc3d6d4b50) Used in HashiCorp Exfiltration"; flow:to_server; dns.query; content:"7feffc3d6d4b50.app.lhr.life"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200103; rev:2;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - HTTP to euploading.com HashiCorp Attack Infrastructure"; flow:established,to_server; http.host; content:"euploading.com"; fast_pattern; classtype:trojan-activity; reference:url,discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844; metadata:author Actioner, created_at 2026-12-10; sid:2200104; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to lhr.life Tunnel (196135808be492) Used in HashiCorp Exfiltration"; flow:to_server; dns.query; content:"196135808be492.app.lhr.life"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-10; sid:2200105; rev:1;)
