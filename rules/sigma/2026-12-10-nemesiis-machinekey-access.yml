@@ -1,0 +1,39 @@
+title: NemesIIS Post-Exploitation - MachineKey Harvesting via Config File Access
+id: c5e8f3a4-7d9b-4e0c-b2f6-a4b5c6d7e890
+status: experimental
+description: >
+    Detects command-line activity searching for ASP.NET machineKey values in
+    web.config files, observed in post-exploitation of CVE-2026-142748 where
+    attackers harvest machineKey for forged ViewState persistent access.
+references:
+    - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+    - https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
+author: Actioner
+date: 2026/12/10
+tags:
+    - attack.t1552.001
+    - attack.t1005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\w3wp.exe'
+    selection_machinekey:
+        CommandLine|contains|all:
+            - 'machineKey'
+            - 'web.config'
+    selection_findstr:
+        Image|endswith:
+            - '\findstr.exe'
+            - '\find.exe'
+            - '\type.exe'
+            - '\powershell.exe'
+        CommandLine|contains:
+            - 'machineKey'
+            - 'validationKey'
+            - 'decryptionKey'
+    condition: selection_parent and (selection_machinekey or selection_findstr)
+falsepositives:
+    - Legitimate configuration auditing scripts
+level: high
