@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:WHITE
 Date: 2026-12-10
-Version: 1.0 (DRAFT)
+Version: 1.1 (REVISED)
 
 ## Executive Summary
 
@@ -132,10 +132,10 @@ The use of must-use plugins (`mu-plugins/`) is particularly effective because th
 |-----|-----------|-------------------|
 | T1195.002 | Supply Chain Compromise: Compromise Software Supply Chain | Poisoned the vendor's notification feed infrastructure to deliver malicious content to downstream WordPress sites |
 | T1059.007 | Command and Scripting Interpreter: JavaScript | Injected and executed malicious JavaScript in the WordPress admin context |
-| T1189 | Drive-by Compromise | XSS payload executed automatically when admin visited any wp-admin page |
+| T1189 | Drive-by Compromise | XSS payload executed automatically when admin visited any wp-admin page *(loose mapping -- the admin is already authenticated; retained for visibility)* |
 | T1071.001 | Application Layer Protocol: Web Protocols | C2 communication over HTTPS to kiingxross[.]com |
-| T1136.003 | Create Account: Cloud Account | Created rogue WordPress administrator accounts |
-| T1505.004 | Server Software Component: IIS Components / Web Shell | Deployed must-use PHP plugin as a persistent web-accessible backdoor |
+| T1136.001 | Create Account: Local Account | Created rogue WordPress administrator accounts |
+| T1505.003 | Server Software Component: Web Shell | Deployed must-use PHP plugin as a persistent web-accessible backdoor |
 | T1036.005 | Masquerading: Match Legitimate Name or Location | Must-use plugin filenames mimic legitimate WordPress core files; fake plugin named "WP Object Cache Extension" |
 | T1564 | Hide Artifacts | Must-use plugin hides rogue accounts from user queries and security monitoring |
 
@@ -212,7 +212,6 @@ author: Actioner
 date: 2026/12/10
 tags:
     - attack.t1071.001
-    - attack.t1059.007
 logsource:
     category: dns_query
 detection:
@@ -243,7 +242,6 @@ author: Actioner
 date: 2026/12/10
 tags:
     - attack.t1071.001
-    - attack.t1059.007
 logsource:
     category: proxy
 detection:
@@ -275,7 +273,7 @@ references:
 author: Actioner
 date: 2026/12/10
 tags:
-    - attack.t1505.004
+    - attack.t1505.003
     - attack.t1036.005
 logsource:
     category: file_event
