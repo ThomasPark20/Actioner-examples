@@ -1,6 +1,8 @@
 # Technical Analysis Report: Emperador Ransomware & SystemKiller BYOVD (2026-12-11)
 
 > **DRAFT** -- Automated analysis generated 2026-12-11. All IOCs defanged. Verify hashes against Symantec primary report before operationalizing.
+>
+> **Source Note:** The Symantec/Broadcom Threat Hunter Team primary blog post was not directly reachable during automated collection. All IOCs and behavioral details are sourced from secondary reporting (CyberScoop, Threadlinqs, CybersecurityNews). Readers should verify IOCs against Symantec's primary publication when available.
 
 ---
 
@@ -294,7 +296,9 @@ level: high
 
 #### 3. SystemKiller Tool Execution Indicators
 
-Detects execution of SystemKiller based on known binary names and the `--kill-svc` command-line flag.
+Detects execution of SystemKiller based on known binary names and the `--kill-svc` command-line flag. Generic filenames (sk.exe, sk1.exe, k1.exe) require a co-occurring command-line indicator to reduce false positives.
+
+<!-- revision: split selection_names into specific vs generic; generic names now require selection_args co-occurrence per critic feedback -->
 
 ```yaml
 title: SystemKiller Tool Execution Indicators
@@ -313,18 +317,21 @@ logsource:
     category: process_creation
     product: windows
 detection:
-    selection_names:
+    selection_specific_names:
         Image|endswith:
             - '\systemkiller.exe'
+            - '\sk_write_probe.exe'
+            - '\ekd.exe'
+    selection_generic_names:
+        Image|endswith:
             - '\sk.exe'
             - '\sk1.exe'
             - '\k1.exe'
-            - '\sk_write_probe.exe'
-            - '\ekd.exe'
     selection_args:
         CommandLine|contains:
             - '--kill-svc'
-    condition: selection_names or selection_args
+            - '--mode'
+    condition: selection_specific_names or (selection_generic_names and selection_args) or selection_args
 falsepositives:
     - Legitimate software with matching filenames is unlikely but possible for generic names like sk.exe
 level: medium
@@ -373,47 +380,9 @@ level: medium
 
 <!-- audit: sigma convert --without-pipeline -t splunk => exit 0; sigma convert --without-pipeline -t log_scale => exit 0 -->
 
-#### 5. Emperador Ransomware Recovery Sabotage
+<!-- revision: Sigma #5 (Recovery Sabotage) dropped -- generic ransomware TTP (vssadmin/wbadmin/bcdedit), not Emperador-specific; use existing generic rules. -->
 
-Detects shadow copy deletion, backup removal, and recovery disabling consistent with Emperador pre-encryption behavior.
-
-```yaml
-title: Emperador Ransomware Recovery Sabotage
-id: 2e7c5a6b-8c9f-0e1a-3b4c-5d6e7f8a9b0c
-status: experimental
-description: Detects shadow copy deletion, backup catalog removal, and system recovery disabling consistent with Emperador ransomware pre-encryption behavior
-references:
-    - https://intel.threadlinqs.com/threat/TL-2026-7777
-    - https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
-author: CTI Analysis
-date: 2026-12-11
-tags:
-    - attack.impact
-    - attack.t1490
-logsource:
-    category: process_creation
-    product: windows
-detection:
-    selection_vssadmin:
-        Image|endswith: '\vssadmin.exe'
-        CommandLine|contains|all:
-            - 'delete'
-            - 'shadows'
-    selection_wbadmin:
-        Image|endswith: '\wbadmin.exe'
-        CommandLine|contains: 'delete'
-    selection_bcdedit:
-        Image|endswith: '\bcdedit.exe'
-        CommandLine|contains:
-            - 'recoveryenabled'
-            - 'safeboot'
-    condition: selection_vssadmin or selection_wbadmin or selection_bcdedit
-falsepositives:
-    - System administrators performing legitimate backup management
-level: medium
-```
-
-<!-- audit: sigma convert --without-pipeline -t splunk => exit 0; sigma convert --without-pipeline -t log_scale => exit 0 -->
+> **Note:** Recovery sabotage detection (vssadmin/wbadmin/bcdedit) dropped -- generic ransomware TTP, not Emperador-specific; use existing generic rules.
 
 ### YARA Rules
 
@@ -491,7 +460,9 @@ rule KSLDriver_Vulnerable_Driver
 
 #### 3. Emperador Ransomware Encryptor
 
-Detects the Emperador Rust-based encryptor based on string combinations referencing the group name, ChaCha20, and recovery sabotage commands.
+Detects the Emperador Rust-based encryptor based on string combinations referencing the group name, ChaCha20, and recovery sabotage commands. Every condition branch requires an Emperador-specific string to prevent false positives on generic ransomware.
+
+<!-- revision: removed third condition branch ($crypto1 and 2 of ($recovery*) and 1 of ($rust*)) which lacked Emperador-specific anchor; all branches now require 1 of ($ransom*) -->
 
 ```yara
 rule Emperador_Ransomware_Encryptor
@@ -519,13 +490,12 @@ rule Emperador_Ransomware_Encryptor
         filesize < 20MB and
         (
             (1 of ($ransom*) and $crypto1) or
-            (1 of ($ransom*) and 2 of ($recovery*)) or
-            ($crypto1 and 2 of ($recovery*) and 1 of ($rust*))
+            (1 of ($ransom*) and 2 of ($recovery*))
         )
 }
 ```
 
-<!-- audit: yarac yara_systemkiller.yar /dev/null => exit 0 -->
+<!-- audit: yarac yara_emperador.yar /dev/null => exit 0 -->
 
 ### Suricata Rules
 
