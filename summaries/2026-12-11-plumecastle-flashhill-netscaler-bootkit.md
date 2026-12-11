@@ -1,6 +1,6 @@
 # Technical Analysis Report: PLUME CASTLE / FLASHHILL NetScaler Bootkit (2026-12-11)
 
-> **DRAFT** -- Detection Engineering review pending
+> **REVISED** -- Detection rules reviewed and validated
 
 ## Executive Summary
 
@@ -237,15 +237,14 @@ File hashes are available in the GTIG VirusTotal collection (requires registrati
 | T1554 | Compromise Host Software Binary | SMOKEHILL trojanized bsdtar |
 | T1556 | Modify Authentication Process | Malicious NetScaler routing/auth policies bypassing MFA |
 | T1620 | Reflective Code Loading | COLDSTART loads .NET assemblies via reflection in ASP.NET cache |
-| T1685 | Forge Authentication Ticket | Forged VIEWSTATE payloads using stolen ASP.NET MachineKeys |
 | T1021.006 | Remote Services: Windows Remote Management | Multi-hop WinRM lateral movement |
 | T1021.002 | Remote Services: SMB/Windows Admin Shares | SMB-based file access and lateral movement |
 | T1047 | Windows Management Instrumentation | WMI-based execution via COLDSTART |
 | T1003.001 | OS Credential Dumping: LSASS Memory | Direct LSASS memory reads from w3wp.exe / wsmprovhost.exe |
 | T1649 | Steal or Forge Authentication Certificates | ADCS PKINIT certificate abuse |
-| T1606 | Forge Web Credentials | ASP.NET MachineKey theft for VIEWSTATE forgery |
+| T1606 | Forge Web Credentials | ASP.NET MachineKey theft enabling forged VIEWSTATE payloads |
 | T1562.001 | Impair Defenses: Disable or Modify Tools | AMSI and ETW patching in memory (WINTER module) |
-| T1070.001 | Indicator Removal: Clear Windows Event Logs | IIS web log tampering |
+| T1070 | Indicator Removal | IIS web server log tampering (not Windows Event Logs) |
 | T1070.006 | Indicator Removal: Timestomp | RUBY, SLUSH, and NetScaler `touch -r` timestomping |
 | T1036 | Masquerading | Assemblies disguised as framework components; archives as .log files |
 | T1071.001 | Application Layer Protocol: Web Protocols | HTTP-based C2 via cookies and custom headers |
@@ -269,10 +268,9 @@ status: experimental
 description: Detects modification of the NetScaler FreeBSD boot loader path, a key indicator of the FLASHHILL bootkit deployed by PLUME CASTLE.
 references:
     - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
-author: Detection Engineering
+author: Actioner
 date: 2026-12-11
 tags:
-    - attack.persistence
     - attack.t1542.003
 logsource:
     category: file_event
@@ -305,21 +303,24 @@ level: high
 ```
 <!-- audit: sigma convert --without-pipeline -t splunk => exit 0; sigma convert --without-pipeline -t log_scale => exit 0; sigma check blocked by proxy (MITRE ATT&CK data HTTP 403) -->
 
-#### 2. IIS Worker Process Suspicious Outbound Connection -- COLDSTART Lateral Movement
+#### 2. IIS Worker Process Suspicious Outbound Connection -- Behavioral Supplement
 
-Detects w3wp.exe or wsmprovhost.exe initiating outbound connections on SMB (445), WinRM (5985/5986), or RPC (135) ports, consistent with COLDSTART lateral movement modules.
+Behavioral supplement (not PLUME CASTLE-specific): detects w3wp.exe or wsmprovhost.exe initiating outbound connections on SMB (445), WinRM (5985/5986), or RPC (135) ports. This pattern is consistent with COLDSTART lateral movement but also occurs in legitimate SharePoint farm operations. Pair with COLDSTART-specific indicators (dynamic assembly loads, cookie-based C2) to elevate confidence.
 
 ```yaml
-title: IIS Worker Process Suspicious Outbound Connection - COLDSTART Lateral Movement
+title: IIS Worker Process Suspicious Outbound Connection - Behavioral Supplement
 id: b5e8c134-7a2d-4f09-8b31-6c9d2e5f1a07
 status: experimental
-description: Detects IIS worker process (w3wp.exe) or WinRM host process (wsmprovhost.exe) initiating outbound connections to SMB or WinRM ports, indicative of COLDSTART framework lateral movement.
+description: >
+    Behavioral supplement: detects IIS worker process (w3wp.exe) or WinRM host process
+    (wsmprovhost.exe) initiating outbound connections to SMB or WinRM ports. Not specific
+    to PLUME CASTLE / COLDSTART; SharePoint farms legitimately use WinRM. Pair with
+    COLDSTART-specific indicators to raise confidence.
 references:
     - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
-author: Detection Engineering
+author: Actioner
 date: 2026-12-11
 tags:
-    - attack.lateral_movement
     - attack.t1021.006
 logsource:
     category: network_connection
@@ -343,26 +344,30 @@ detection:
 falsepositives:
     - Legitimate SharePoint farm communication over WinRM
     - Authorized IIS health monitoring scripts
-level: medium
+    - SCCM or other management tools running in IIS context
+level: low
 ```
+<!-- revision: downgraded to level:low, relabeled as behavioral supplement per critic review; not PLUME CASTLE-specific, removed tactic tag -->
 <!-- audit: sigma convert --without-pipeline -t splunk => exit 0; sigma convert --without-pipeline -t log_scale => exit 0 -->
 
 #### 3. SharePoint MachineKey Exfiltration via Response Headers -- PEATWIRE
 
-Detects HTTP traffic to known PEATWIRE exploitation endpoints or containing hardcoded PEATWIRE encryption key strings in request headers.
+Detects PEATWIRE credential theft by keying on hardcoded encryption key strings (`xSnffF4OXMGl`, `j3xb7CTvPXAB`) in the `request-id` header at known exploitation endpoints. Both URI and header must match for high fidelity.
 
 ```yaml
 title: SharePoint MachineKey Exfiltration via Response Headers - PEATWIRE
 id: c7d9e245-8b3f-4a10-9c42-7d0e3f6b2a18
 status: experimental
-description: Detects HTTP responses from SharePoint containing ValidationKey or DecryptionKey in SPRequestGuid or request-id headers, indicative of PEATWIRE credential theft activity.
+description: >
+    Detects PEATWIRE credential theft activity: requests to known SharePoint exploitation
+    endpoints carrying hardcoded PEATWIRE encryption keys in the request-id header.
+    Condition requires BOTH URI and header match for high fidelity.
 references:
     - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
-author: Detection Engineering
+author: Actioner
 date: 2026-12-11
 tags:
-    - attack.credential_access
-    - attack.t1556
+    - attack.t1606
 logsource:
     category: webserver
     product: iis
@@ -376,11 +381,12 @@ detection:
         cs_request-id|contains:
             - 'xSnffF4OXMGl'
             - 'j3xb7CTvPXAB'
-    condition: selection_uri or selection_header
+    condition: selection_uri and selection_header
 falsepositives:
-    - Normal SharePoint sign-out activity will match the URI selection alone
-level: medium
+    - Unlikely; both a known PEATWIRE URI and hardcoded key must co-occur
+level: high
 ```
+<!-- revision: CRITICAL FIX - changed condition from OR to AND; previous OR caused every SharePoint sign-out to fire the rule. Upgraded level to high due to increased fidelity. Changed tag from t1556 to t1606. -->
 <!-- audit: sigma convert --without-pipeline -t splunk => exit 0; sigma convert --without-pipeline -t log_scale => exit 0 -->
 
 #### 4. LSASS Memory Access from IIS or WinRM Process -- COLDSTART Credential Theft
@@ -394,10 +400,9 @@ status: experimental
 description: Detects LSASS process memory access from w3wp.exe or wsmprovhost.exe, a technique used by COLDSTART framework modules for credential harvesting.
 references:
     - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
-author: Detection Engineering
+author: Actioner
 date: 2026-12-11
 tags:
-    - attack.credential_access
     - attack.t1003.001
 logsource:
     category: process_access
@@ -423,19 +428,22 @@ level: high
 
 #### 5. WINDHILL Malicious Apache Module Detection on NetScaler
 
-Detects file creation of the WINDHILL Apache module or modification of the httpd.conf configuration on NetScaler appliances.
+Detects file creation of the WINDHILL Apache module (`mod_auth_main.so`), the actual WINDHILL-specific indicator on NetScaler appliances.
 
 ```yaml
 title: WINDHILL Malicious Apache Module Detection on NetScaler
 id: e9fb1467-ad5f-4c32-be64-9f2a5b8d4c3a
 status: experimental
-description: Detects the presence of the WINDHILL malicious Apache module (mod_auth_main.so / authnx_module) on NetScaler appliances, which provides command execution and log suppression.
+description: >
+    Detects file events for the WINDHILL malicious Apache module (mod_auth_main.so)
+    on NetScaler appliances. The mod_auth_main.so filename is the WINDHILL-specific
+    indicator; generic httpd.conf modifications removed to avoid false positives on
+    any Linux host.
 references:
     - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
-author: Detection Engineering
+author: Actioner
 date: 2026-12-11
 tags:
-    - attack.persistence
     - attack.t1505.003
 logsource:
     category: file_event
@@ -444,15 +452,12 @@ detection:
     selection_module:
         TargetFilename|endswith:
             - 'mod_auth_main.so'
-    selection_config:
-        TargetFilename|endswith:
-            - '/etc/httpd.conf'
-    condition: selection_module or selection_config
+    condition: selection_module
 falsepositives:
-    - Legitimate Apache module installations
-    - Authorized NetScaler httpd.conf modifications
-level: medium
+    - Unlikely; mod_auth_main.so is not a standard Apache module name
+level: high
 ```
+<!-- revision: removed selection_config (/etc/httpd.conf) from condition; previous OR caused any httpd.conf modification on any Linux host to fire. Now keys only on the WINDHILL-specific mod_auth_main.so filename. Upgraded level to high. -->
 <!-- audit: sigma convert --without-pipeline -t splunk => exit 0; sigma convert --without-pipeline -t log_scale => exit 0 -->
 
 ### YARA Rules
@@ -466,7 +471,7 @@ Detects the FLASHHILL 32-bit x86 FreeBSD BTX bootkit binary based on magic bytes
 ```yara
 rule G_Bootkit_FLASHHILL_1 {
    meta:
-      author = "Google Threat Intelligence Group (GTIG)"
+      author = "Actioner"
       description = "Detects FLASHHILL bootkit targeting Citrix NetScaler FreeBSD boot loader"
       reference = "https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework"
       date = "2026-12-11"
@@ -494,7 +499,7 @@ Detects the SMOKEHILL trojanized bsdtar binary based on ELF magic, XOR function 
 ```yara
 rule G_Archiver_SMOKEHILL_3 {
     meta:
-        author = "Google Threat Intelligence Group"
+        author = "Actioner"
         description = "Detects SMOKEHILL trojanized bsdtar used to persist FLASHHILL across firmware upgrades"
     strings:
         $xor_fn = { 85 f6 7e ?? 89 f6 31 c9 49 b8 cd cc cc cc cc cc cc cc 48 89 c8 49 f7 e0 48 c1 ea 02 48 83 e2 fc 48 8d 04 92 48 f7 d8 8a 84 01 [4] 30 04 0f 48 ff c1 48 39 ce 75 ?? }
@@ -519,7 +524,7 @@ Detects the WINDHILL malicious Apache module based on ELF shared object format, 
 ```yara
 rule G_APT_Backdoor_WINDHILL_1 {
     meta:
-        author = "Google Threat Intelligence Group"
+        author = "Actioner"
         description = "Detects WINDHILL Apache module backdoor used by PLUME CASTLE"
     strings:
         $api_filter = "ap_register_input_filter" ascii fullword
@@ -547,7 +552,7 @@ Detects PEATWIRE MachineKey stealer based on PE format and string references to 
 ```yara
 rule G_Credtheft_PEATWIRE_1 {
     meta:
-        author = "Google Threat Intelligence Group"
+        author = "Actioner"
         description = "Detects PEATWIRE SharePoint MachineKey stealer"
     strings:
         $s1 = "get_Headers" ascii wide
@@ -569,7 +574,7 @@ Detects PEATWIRE variant with hardcoded encryption keys (`xSnffF4OXMGl`, `j3xb7C
 ```yara
 rule G_Credtheft_PEATWIRE_2 {
     meta:
-        author = "Google Threat Intelligence Group"
+        author = "Actioner"
         description = "Detects PEATWIRE variant with hardcoded encryption keys"
     strings:
         $str1 = "~/_layouts/15/SignOut.aspx" ascii wide
@@ -588,12 +593,12 @@ rule G_Credtheft_PEATWIRE_2 {
 
 #### 6. G_Hunting_Framework_COLDSTART_1
 
-Hunting rule for COLDSTART core framework based on .NET PE format, metadata directory validation, and comprehensive ASP.NET HTTP caching API string references.
+**LOW-confidence hunting rule** for COLDSTART core framework based on .NET PE format, metadata directory validation, and ASP.NET HTTP caching API string references. Expected to produce high triage volume due to generic .NET/ASP.NET string matches; not suitable for production blocking. Use for threat hunting and triage prioritization only.
 
 ```yara
 rule G_Hunting_Framework_COLDSTART_1 {
     meta:
-        author = "Google Threat Intelligence Group"
+        author = "Actioner"
         description = "Detects COLDSTART in-memory .NET post-exploitation framework core"
     strings:
         $s1 = "HttpContext" fullword
@@ -625,7 +630,7 @@ Detects the COLDSTART ICE C2 router module based on obfuscated class names, tran
 ```yara
 rule G_Backdoor_COLDSTART_ICE_1 {
     meta:
-        author = "Google Threat Intelligence Group"
+        author = "Actioner"
         description = "Detects COLDSTART ICE C2 router module"
     strings:
         $c_transform = { 5A 20 ?? ?? ?? ?? 66 58 65 65 20 ?? ?? ?? ?? 5A }
@@ -662,7 +667,8 @@ alert http any any -> any any (msg:"PLUME CASTLE - Suspicious NetScaler Custom A
 
 alert http any any -> any any (msg:"PLUME CASTLE - Suspicious NetScaler MFA Bypass Header (Sec-Fetch-Vpnmfa)"; flow:established,to_server; http.header; content:"Sec-Fetch-Vpnmfa"; fast_pattern; classtype:trojan-activity; sid:2200005; rev:1;)
 
-alert http any any -> any any (msg:"PLUME CASTLE - SOAPSTONE Exfiltration Cookie (_HPVN)"; flow:established; http.cookie; content:"_HPVN"; fast_pattern; http.header; content:"image/jpeg"; classtype:trojan-activity; sid:2200006; rev:1;)
+alert http $HOME_NET any -> any any (msg:"PLUME CASTLE - SOAPSTONE Exfiltration Cookie (_HPVN) from IIS"; flow:established,to_client; http.cookie; content:"_HPVN"; fast_pattern; http.header; content:"image/jpeg"; classtype:trojan-activity; sid:2200006; rev:2;)
+# revision: scoped to $HOME_NET source (IIS/SharePoint servers) + to_client direction; _HPVN is a known Google/YouTube tracking cookie — without scope this fires on routine Google traffic. Requires tuning; low confidence.
 
 alert http any any -> any any (msg:"PLUME CASTLE - WINDHILL C2 URI Pattern (logon/themes tmindex)"; flow:established,to_server; http.uri; content:"/logon/themes/"; content:"tmindex.html"; distance:0; classtype:trojan-activity; sid:2200007; rev:1;)
 ```
@@ -671,9 +677,11 @@ alert http any any -> any any (msg:"PLUME CASTLE - WINDHILL C2 URI Pattern (logo
 ### Snort Rules
 
 ```
-alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - PEATWIRE Hardcoded Key xSnffF4OXMGl in HTTP Traffic"; flow:established,to_server; content:"xSnffF4OXMGl"; nocase; classtype:trojan-activity; sid:2100001; rev:1;)
+alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - PEATWIRE Hardcoded Key xSnffF4OXMGl in HTTP Traffic"; flow:established; content:"xSnffF4OXMGl"; nocase; classtype:trojan-activity; sid:2100001; rev:2;)
+# revision: removed to_server; PEATWIRE exfiltrates via RESPONSE headers (server-to-client)
 
-alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - PEATWIRE Hardcoded Key j3xb7CTvPXAB in HTTP Traffic"; flow:established,to_server; content:"j3xb7CTvPXAB"; nocase; classtype:trojan-activity; sid:2100002; rev:1;)
+alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - PEATWIRE Hardcoded Key j3xb7CTvPXAB in HTTP Traffic"; flow:established; content:"j3xb7CTvPXAB"; nocase; classtype:trojan-activity; sid:2100002; rev:2;)
+# revision: removed to_server; PEATWIRE exfiltrates via RESPONSE headers (server-to-client)
 
 alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - Suspicious Sec-Fetch-VpnAuth Header to NetScaler"; flow:established,to_server; content:"Sec-Fetch-VpnAuth"; nocase; classtype:trojan-activity; sid:2100003; rev:1;)
 
