@@ -1,0 +1,164 @@
+title: NetScaler Boot Loader Modification - FLASHHILL Bootkit Indicator
+id: a3f7d921-5e8b-4c1a-9d62-3b4e7f8a0c15
+status: experimental
+description: Detects modification of the NetScaler FreeBSD boot loader path, a key indicator of the FLASHHILL bootkit deployed by PLUME CASTLE.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+author: Actioner
+date: 2026-12-11
+tags:
+    - attack.t1542.003
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_bootloader:
+        TargetFilename|endswith:
+            - '/flash/boot/loader'
+            - '/flash/boot/loader.bak'
+    selection_sigcheck:
+        TargetFilename|endswith:
+            - '/flash/nsconfig/.sigchk.disabled'
+    selection_webshells:
+        TargetFilename|endswith:
+            - '/var/netscaler/logon/LogonPoint/Logon.htm'
+            - '/var/netscaler/gui/vpn/mtmedia.html'
+    selection_suid:
+        TargetFilename|endswith:
+            - '/var/python/bin/sh'
+            - '/var/python/bin/pyrs'
+    selection_startup:
+        TargetFilename|endswith:
+            - '/netscaler/nsstart.sh'
+            - '/netscaler/nsstartpe.sh'
+    condition: 1 of selection_*
+falsepositives:
+    - Legitimate NetScaler firmware upgrades may touch boot loader paths
+    - NetScaler startup script updates during authorized patching
+level: high
+---
+title: IIS Worker Process Suspicious Outbound Connection - Behavioral Supplement
+id: b5e8c134-7a2d-4f09-8b31-6c9d2e5f1a07
+status: experimental
+description: >
+    Behavioral supplement: detects IIS worker process (w3wp.exe) or WinRM host process
+    (wsmprovhost.exe) initiating outbound connections to SMB or WinRM ports. Not specific
+    to PLUME CASTLE / COLDSTART; SharePoint farms legitimately use WinRM. Pair with
+    COLDSTART-specific indicators to raise confidence.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+author: Actioner
+date: 2026-12-11
+tags:
+    - attack.t1021.006
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection_process:
+        Image|endswith:
+            - '\w3wp.exe'
+            - '\wsmprovhost.exe'
+    selection_ports:
+        DestinationPort:
+            - 445
+            - 5985
+            - 5986
+            - 135
+    filter_loopback:
+        DestinationIp|startswith:
+            - '127.'
+            - '::1'
+    condition: selection_process and selection_ports and not filter_loopback
+falsepositives:
+    - Legitimate SharePoint farm communication over WinRM
+    - Authorized IIS health monitoring scripts
+    - SCCM or other management tools running in IIS context
+level: low
+---
+title: SharePoint MachineKey Exfiltration via Response Headers - PEATWIRE
+id: c7d9e245-8b3f-4a10-9c42-7d0e3f6b2a18
+status: experimental
+description: >
+    Detects PEATWIRE credential theft activity: requests to known SharePoint exploitation
+    endpoints carrying hardcoded PEATWIRE encryption keys in the request-id header.
+    Condition requires BOTH URI and header match for high fidelity.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+author: Actioner
+date: 2026-12-11
+tags:
+    - attack.t1606
+logsource:
+    category: webserver
+    product: iis
+detection:
+    selection_uri:
+        cs-uri-stem|contains:
+            - '/_layouts/15/SignOut.aspx'
+            - '/_layouts/15/AddGallery.aspx'
+            - '/_layouts/15/ToolPane.aspx'
+    selection_header:
+        cs_request-id|contains:
+            - 'xSnffF4OXMGl'
+            - 'j3xb7CTvPXAB'
+    condition: selection_uri and selection_header
+falsepositives:
+    - Unlikely; both a known PEATWIRE URI and hardcoded key must co-occur
+level: high
+---
+title: LSASS Memory Access from IIS or WinRM Process - COLDSTART Credential Theft
+id: d8ea0356-9c4e-4b21-ad53-8e1f4a7c3b29
+status: experimental
+description: Detects LSASS process memory access from w3wp.exe or wsmprovhost.exe, a technique used by COLDSTART framework modules for credential harvesting.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+author: Actioner
+date: 2026-12-11
+tags:
+    - attack.t1003.001
+logsource:
+    category: process_access
+    product: windows
+detection:
+    selection:
+        SourceImage|endswith:
+            - '\w3wp.exe'
+            - '\wsmprovhost.exe'
+        TargetImage|endswith:
+            - '\lsass.exe'
+        GrantedAccess|contains:
+            - '0x1010'
+            - '0x1410'
+            - '0x1438'
+            - '0x143a'
+    condition: selection
+falsepositives:
+    - Legitimate security tools running within IIS context
+level: high
+---
+title: WINDHILL Malicious Apache Module Detection on NetScaler
+id: e9fb1467-ad5f-4c32-be64-9f2a5b8d4c3a
+status: experimental
+description: >
+    Detects file events for the WINDHILL malicious Apache module (mod_auth_main.so)
+    on NetScaler appliances. The mod_auth_main.so filename is the WINDHILL-specific
+    indicator; generic httpd.conf modifications removed to avoid false positives on
+    any Linux host.
+references:
+    - https://cloud.google.com/blog/topics/threat-intelligence/from-edge-appliances-to-fileless-windows-residency-plume-castle-deploys-flashhill-bootkit-and-coldstart-memory-only-framework
+author: Actioner
+date: 2026-12-11
+tags:
+    - attack.t1505.003
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_module:
+        TargetFilename|endswith:
+            - 'mod_auth_main.so'
+    condition: selection_module
+falsepositives:
+    - Unlikely; mod_auth_main.so is not a standard Apache module name
+level: high

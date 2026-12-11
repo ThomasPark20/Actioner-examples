@@ -1,0 +1,13 @@
+alert http any any -> any any (msg:"PLUME CASTLE - PEATWIRE Hardcoded Key in HTTP Header (xSnffF4OXMGl)"; flow:established; http.header; content:"xSnffF4OXMGl"; fast_pattern; classtype:trojan-activity; sid:2200001; rev:1;)
+
+alert http any any -> any any (msg:"PLUME CASTLE - PEATWIRE Hardcoded Key in HTTP Header (j3xb7CTvPXAB)"; flow:established; http.header; content:"j3xb7CTvPXAB"; fast_pattern; classtype:trojan-activity; sid:2200002; rev:1;)
+
+alert http any any -> any any (msg:"PLUME CASTLE - PHASEWIRE BinaryFormatter Trigger Header"; flow:established,to_server; http.header; content:"request-id"; content:"1"; distance:0; within:5; http.uri; content:"/_layouts/15/SignOut.aspx"; classtype:trojan-activity; sid:2200003; rev:1;)
+
+alert http any any -> any any (msg:"PLUME CASTLE - Suspicious NetScaler Custom Auth Header (Sec-Fetch-VpnAuth)"; flow:established,to_server; http.header; content:"Sec-Fetch-VpnAuth"; fast_pattern; classtype:trojan-activity; sid:2200004; rev:1;)
+
+alert http any any -> any any (msg:"PLUME CASTLE - Suspicious NetScaler MFA Bypass Header (Sec-Fetch-Vpnmfa)"; flow:established,to_server; http.header; content:"Sec-Fetch-Vpnmfa"; fast_pattern; classtype:trojan-activity; sid:2200005; rev:1;)
+
+alert http $HOME_NET any -> any any (msg:"PLUME CASTLE - SOAPSTONE Exfiltration Cookie (_HPVN) from IIS"; flow:established,to_client; http.cookie; content:"_HPVN"; fast_pattern; http.header; content:"image/jpeg"; classtype:trojan-activity; sid:2200006; rev:2;)
+
+alert http any any -> any any (msg:"PLUME CASTLE - WINDHILL C2 URI Pattern (logon/themes tmindex)"; flow:established,to_server; http.uri; content:"/logon/themes/"; content:"tmindex.html"; distance:0; classtype:trojan-activity; sid:2200007; rev:1;)
