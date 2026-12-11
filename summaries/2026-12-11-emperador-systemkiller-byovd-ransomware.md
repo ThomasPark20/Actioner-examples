@@ -1,6 +1,6 @@
 # Technical Analysis Report: Emperador Ransomware & SystemKiller BYOVD (2026-12-11)
 
-> **DRAFT** -- Automated analysis generated 2026-12-11. All IOCs defanged. Verify hashes against Symantec primary report before operationalizing.
+> **REVISED** -- Automated analysis generated 2026-12-11, revised after peer review. All IOCs defanged in report prose; standalone rule files use raw values for direct deployment. Verify hashes against Symantec primary report before operationalizing.
 >
 > **Source Note:** The Symantec/Broadcom Threat Hunter Team primary blog post was not directly reachable during automated collection. All IOCs and behavioral details are sourced from secondary reporting (CyberScoop, Threadlinqs, CybersecurityNews). Readers should verify IOCs against Symantec's primary publication when available.
 
@@ -190,7 +190,7 @@ The encryptor skips systems in: Armenia, Azerbaijan, Belarus, Georgia, Kazakhsta
 |---|---|---|
 | **T1562.001** | Impair Defenses: Disable or Modify Tools | SystemKiller terminates 30+ vendor security processes |
 | **T1543.003** | Create or Modify System Process: Windows Service | SystemKiller service created to load vulnerable driver |
-| **T1068** | Exploitation for Privilege Escalation | BYOVD kernel driver exploitation for kernel-mode access |
+| **T1068** | Exploitation for Privilege Escalation | BYOVD kernel driver exploitation for kernel-mode access (justification: IOCTL abuse of KSLDriver.sys constitutes exploitation of a vulnerable driver to gain kernel-level process termination capability) |
 | **T1486** | Data Encrypted for Impact | ChaCha20 ransomware encryption |
 | **T1490** | Inhibit System Recovery | Shadow copy deletion, backup removal, recovery disabling |
 | **T1489** | Service Stop | Stops database, backup, Exchange, VSS services |
@@ -482,8 +482,6 @@ rule Emperador_Ransomware_Encryptor
         $recovery1 = "vssadmin delete shadows" ascii wide nocase
         $recovery2 = "wbadmin delete" ascii wide nocase
         $recovery3 = "bcdedit" ascii wide
-        $rust1 = ".cargo" ascii
-        $rust2 = "rustc" ascii
 
     condition:
         uint16(0) == 0x5A4D and
@@ -499,9 +497,11 @@ rule Emperador_Ransomware_Encryptor
 
 ### Suricata Rules
 
+> **Deployment Note:** Suricata rules below contain raw (non-defanged) IOC values for direct deployment into IDS/IPS infrastructure.
+
 #### 1-3. Emperador Onion Domain Network Detection
 
-Detects network traffic referencing the Emperador data leak/C2 onion domain via TLS SNI, HTTP host header, and DNS query.
+Detects network traffic referencing the Emperador data leak/C2 onion domain via TLS SNI, HTTP host header, and DNS query. Caveat: the DNS rule (sid:2200003) has reduced utility since .onion domains do not resolve via standard DNS; it may catch misconfigured malware or Tor-unaware DNS leaks.
 
 ```
 alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"EMPERADOR Ransomware Tor C2 Communication - Onion Domain in TLS SNI"; flow:established,to_server; tls.sni; content:"emprdr4p7iwlhpky33tswt3k2qdeljyjcdpoysabudmmrz4z32laexad"; nocase; reference:url,cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/; classtype:trojan-activity; sid:2200001; rev:1;)
@@ -542,4 +542,4 @@ alert dns $HOME_NET any -> any any (msg:"EMPERADOR Ransomware DNS Lookup for Oni
 
 ---
 
-*Report generated 2026-12-11. DRAFT status -- requires peer review before distribution. IOC hashes sourced from secondary reporting of Symantec research; verify against Symantec's primary IOC publication before operationalizing in detection infrastructure.*
+*Report generated 2026-12-11, revised 2026-12-11. IOC hashes sourced from secondary reporting of Symantec research; verify against Symantec's primary IOC publication before operationalizing in detection infrastructure.*
