@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:CLEAR
 Date: 2026-12-14
-Version: 1.0-DRAFT
+Version: 1.0
 
 ## Executive Summary
 
@@ -202,14 +202,10 @@ A cryptominer masquerades as `iisexpress_worker.exe` and is placed in the `ASPNE
 | T1059.001 | PowerShell | PowerShell stager scripts downloaded and executed post-exploitation |
 | T1059.003 | Windows Command Shell | cmd.exe spawned by w3wp.exe for certutil downloads and Base64 reconstruction |
 | T1505.003 | Web Shell | Webshell deployment on compromised IIS servers |
-| T1505.004 | IIS Components | Abuse of IIS dynamic compilation subsystem |
 | T1027.004 | Compile After Delivery | VB.NET source compiled at runtime via vbc.exe |
 | T1105 | Ingress Tool Transfer | certutil and PowerShell used to download payloads |
 | T1140 | Deobfuscate/Decode Files or Information | Base64 chunked reconstruction via echo/set |
-| T1620 | Reflective Code Loading | Dynamic .NET compilation within w3wp.exe |
 | T1127.001 | MSBuild | MSBuild.exe used for inline task execution |
-| T1055 | Process Injection | Code injection into IIS worker process |
-| T1134 | Access Token Manipulation | Token manipulation for privilege escalation |
 | T1552.001 | Credentials In Files | Credential harvesting from configuration files |
 | T1136.001 | Local Account | Creation of nmsadm local account |
 | T1021.001 | Remote Desktop Protocol | RDP for lateral movement |
@@ -272,7 +268,9 @@ Test-Path "C:\Windows\SystemTemp\nemesis_url"
 
 ## Detection Rules
 
-These rules cover the high-fidelity process-chain indicators (w3wp to vbc.exe/MSBuild.exe), NemesIIS-specific status markers, Sorry ransomware filesystem artifacts, network-level exploitation signatures, and C2 header detection. Existing Snort SIDs 67593-67595 (Snort 2) and 301786-301787 (Snort 3) from Cisco Talos complement these rules but are not duplicated here. Caveat: the Snort/Suricata network rules require HTTP inspection to be enabled on the monitored ports.
+<!-- revision: Removed MSBuild Sigma rule (generic TTP). Expanded Suricata C2 header detection from 1 to 4 rules. Corrected all Snort SIDs to 1100xxx and Suricata SIDs to 2200xxx (out of ET reserved range). Removed ATT&CK T1055, T1134, T1620, T1505.004 (unsupported). Fixed YARA duplicate string and threshold. Tightened DeviceHealth_ Sigma condition. -->
+
+These rules cover the high-fidelity process-chain indicator (w3wp to vbc.exe), NemesIIS-specific status markers, Sorry ransomware filesystem artifacts, network-level exploitation signatures, and per-header C2 detection. Existing Snort SIDs 67593-67595 (Snort 2) and 301786-301787 (Snort 3) from Cisco Talos complement these rules but are not duplicated here. Caveat: the Snort/Suricata network rules require HTTP inspection to be enabled on the monitored ports.
 
 ### Sigma: IIS Worker Process Spawning VB.NET Compiler
 
@@ -311,42 +309,7 @@ falsepositives:
 level: critical
 ```
 
-### Sigma: IIS Worker Process Spawning MSBuild
-
-Detects w3wp.exe spawning MSBuild.exe, observed in NemesIIS post-exploitation where MSBuild is abused for inline task execution. Caveat: CI/CD pipelines hosted within IIS application pools may trigger this legitimately.
-
-<!-- audit: MSBuild.exe inline task execution (T1127.001) is a well-documented LOLBin. ParentImage/Image endswith matching avoids full-path brittleness across .NET Framework versions. No defanged values. -->
-
-**Status**: compile: pass (splunk, log_scale) | confidence: high
-
-```yaml
-title: NemesIIS - IIS Worker Process Spawning MSBuild
-id: 2b8d4e6f-1a3c-49d7-b5e8-7f0c2d9a4b1e
-status: experimental
-description: >
-    Detects w3wp.exe spawning MSBuild.exe, observed in NemesIIS exploitation chains
-    (CVE-2026-142748) where attackers use MSBuild for code execution after initial IIS compromise.
-references:
-    - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
-    - https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
-author: Actioner
-date: 2026-12-14
-tags:
-    - attack.t1127.001
-    - attack.t1190
-logsource:
-    category: process_creation
-    product: windows
-detection:
-    selection_parent:
-        ParentImage|endswith: '\w3wp.exe'
-    selection_child:
-        Image|endswith: '\MSBuild.exe'
-    condition: selection_parent and selection_child
-falsepositives:
-    - CI/CD build agents running within IIS application pools
-level: high
-```
+<!-- revision: Sigma: NemesIIS - IIS Worker Process Spawning MSBuild — CUT (generic TTP, not campaign-specific at strict/specific altitude). -->
 
 ### Sigma: NemesIIS Status Marker Strings
 
@@ -393,9 +356,10 @@ level: critical
 
 Detects filesystem artifacts associated with the Sorry ransomware and NemesIIS post-exploitation, including the .sorry extension, the masqueraded miner binary, and characteristic staging paths.
 
-<!-- audit: TargetFilename is the Sysmon EID 11 (FileCreate) field. The .sorry extension, ASPNET_Cache\iisexpress_worker.exe path, DeviceHealth_ prefix, and nemesis_url path are all highly specific. OR logic ensures any single indicator fires. No defanged values. -->
+<!-- audit: TargetFilename is the Sysmon EID 11 (FileCreate) field. The .sorry extension, ASPNET_Cache\iisexpress_worker.exe path, and nemesis_url path are all highly specific. DeviceHealth_ is tightened to require co-occurrence with \project.xml to avoid FP from Windows Device Health Attestation. OR logic ensures any single indicator fires. No defanged values. -->
+<!-- revision: DeviceHealth_ split into separate selection requiring co-occurrence with \project.xml; added Windows Device Health Attestation service to falsepositives. -->
 
-**Status**: compile: pass (splunk, log_scale) | confidence: high
+**Status**: compile: pass (splunk, log_scale) | confidence: high (miner/nemesis_url), medium (DeviceHealth_)
 
 ```yaml
 title: NemesIIS - Sorry Ransomware File Extension and Indicators
@@ -421,13 +385,16 @@ detection:
     selection_miner:
         TargetFilename|contains:
             - '\ASPNET_Cache\iisexpress_worker.exe'
-    selection_nemesis_path:
-        TargetFilename|contains:
+    selection_nemesis_staging:
+        TargetFilename|contains: '\nemesis_url\main_'
+    selection_device_health:
+        TargetFilename|contains|all:
             - '\DeviceHealth_'
-            - '\nemesis_url\main_'
-    condition: selection_sorry_ext or selection_miner or selection_nemesis_path
+            - '\project.xml'
+    condition: selection_sorry_ext or selection_miner or selection_nemesis_staging or selection_device_health
 falsepositives:
     - Applications legitimately using .sorry file extension (extremely unlikely)
+    - Windows Device Health Attestation service creating DeviceHealth_ prefixed paths (filter by co-occurring project.xml)
 level: critical
 ```
 
@@ -435,12 +402,13 @@ level: critical
 
 Detects HTTP requests matching the CVE-2026-142748 exploitation pattern: overlong URIs containing the cookieless session token marker `/(X(`, path traversal sequences, and WinSxS references. Caveat: requires HTTP inspection enabled on monitored ports.
 
-<!-- audit: Snort 2 syntax validated against snort 2.9.20. Uses content chaining (GET prefix -> /(X( -> /.. -> WinSxS) with pcre for URI length >259. flow:established,to_server ensures only inbound requests match. fast_pattern not explicitly set; Snort selects longest content automatically. No defanged values in rules. SIDs in 2100xxx range (custom). Complements Cisco Talos SIDs 67593-67595 / 301786-301787. -->
+<!-- audit: Snort 2 syntax validated against snort 2.9.20. Uses content chaining (GET prefix -> /(X( -> /.. -> WinSxS) with pcre for URI length >259. flow:established,to_server ensures only inbound requests match. fast_pattern not explicitly set; Snort selects longest content automatically. No defanged values in rules. SIDs in 1100xxx range (custom/local). Complements Cisco Talos SIDs 67593-67595 / 301786-301787. -->
+<!-- revision: SID 2100100 -> 1100100 (moved out of ET reserved range 2000000-2999999). -->
 
 **Status**: compile: pass (snort 2.9.20) | confidence: high
 
 ```
-alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - NemesIIS CVE-2026-142748 Exploitation Attempt - Overlong URI with Multi-Dot Segments"; flow:established,to_server; content:"GET "; depth:4; content:"/(X("; distance:0; content:"/.."; distance:0; content:"WinSxS"; distance:0; pcre:"/GET\s+\S{260,}/"; classtype:web-application-attack; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; reference:cve,2026-142748; metadata:author Actioner, created_at 2026-12-14; sid:2100100; rev:1;)
+alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - NemesIIS CVE-2026-142748 Exploitation Attempt - Overlong URI with Multi-Dot Segments"; flow:established,to_server; content:"GET "; depth:4; content:"/(X("; distance:0; content:"/.."; distance:0; content:"WinSxS"; distance:0; pcre:"/GET\s+\S{260,}/"; classtype:web-application-attack; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; reference:cve,2026-142748; metadata:author Actioner, created_at 2026-12-14; sid:1100100; rev:1;)
 ```
 
 ### Snort: NemesIIS Exploitation Attempt -- Cookieless Session with Unicode Injection
@@ -448,11 +416,12 @@ alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - NemesIIS C
 Detects HTTP requests combining the cookieless session token pattern with the `..?` desync sequence and Unicode escape characters used in the compiler injection stage.
 
 <!-- audit: Content chain: /(X( fast_pattern -> ..? -> \u00 (hex 5C 75 30 30 representing the literal string \u00 in the URI). The hex match targets the ASCII bytes of the Unicode escape notation as it appears on the wire, not the decoded character. -->
+<!-- revision: SID 2100101 -> 1100101 (moved out of ET reserved range 2000000-2999999). -->
 
 **Status**: compile: pass (snort 2.9.20) | confidence: medium
 
 ```
-alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - NemesIIS CVE-2026-142748 Exploitation Attempt - Cookieless Session with Unicode Injection"; flow:established,to_server; content:"/(X("; fast_pattern; content:"..?"; distance:0; content:"|5C 75 30 30|"; distance:0; classtype:web-application-attack; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; reference:cve,2026-142748; metadata:author Actioner, created_at 2026-12-14; sid:2100101; rev:1;)
+alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - NemesIIS CVE-2026-142748 Exploitation Attempt - Cookieless Session with Unicode Injection"; flow:established,to_server; content:"/(X("; fast_pattern; content:"..?"; distance:0; content:"|5C 75 30 30|"; distance:0; classtype:web-application-attack; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; reference:cve,2026-142748; metadata:author Actioner, created_at 2026-12-14; sid:1100101; rev:1;)
 ```
 
 ### Suricata: NemesIIS Exploitation -- Overlong URI with Cookieless Session Token
@@ -460,32 +429,38 @@ alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - NemesIIS C
 Detects CVE-2026-142748 exploitation via Suricata's HTTP inspection using the raw URI buffer, matching the cookieless session token, path traversal, and WinSxS reference with a URI size threshold.
 
 <!-- audit: Suricata 7.0.3 validated. Uses http.uri.raw (unnormalized) to catch the exploit before normalization strips traversal sequences. bsize:>259 enforces the URI length threshold. Dot-notation sticky buffers (Suricata, not Snort underscore style). content chaining within http.uri.raw buffer: /(X( -> /.. -> WinSxS. -->
+<!-- revision: SID 2100200 -> 2200100 (moved out of ET reserved range). -->
 
 **Status**: compile: pass (suricata 7.0.3) | confidence: high
 
 ```
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - NemesIIS CVE-2026-142748 Exploitation - Overlong URI with Cookieless Session Token"; flow:established,to_server; http.uri.raw; content:"/(X("; fast_pattern; content:"/.."; distance:0; content:"WinSxS"; distance:0; bsize:>259; classtype:web-application-attack; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; reference:cve,2026-142748; metadata:author Actioner, created_at 2026-12-14; sid:2100200; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - NemesIIS CVE-2026-142748 Exploitation - Overlong URI with Cookieless Session Token"; flow:established,to_server; http.uri.raw; content:"/(X("; fast_pattern; content:"/.."; distance:0; content:"WinSxS"; distance:0; bsize:>259; classtype:web-application-attack; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; reference:cve,2026-142748; metadata:author Actioner, created_at 2026-12-14; sid:2200100; rev:1;)
 ```
 
-### Suricata: NemesIIS Custom C2 Header Detection
+### Suricata: NemesIIS C2 Header Detection (4 rules)
 
-Detects HTTP requests containing the custom C2 headers (X-ATOUXL, X-BEEWOS, X-XPRKPD, X-JBWHIR) used by NemesIIS infrastructure to pass payload URLs. Caveat: triggers on any single header; tune if the header name collides with a legitimate application.
+Detects HTTP requests containing each of the four custom C2 headers (X-ATOUXL, X-BEEWOS, X-XPRKPD, X-JBWHIR) used by NemesIIS infrastructure to pass payload URLs. One rule per header for independent alerting and tuning. Caveat: tune if any header name collides with a legitimate application.
 
-<!-- audit: Uses http.header (generic header buffer) to match X-ATOUXL. Only one header is matched as fast_pattern anchor; additional headers would require separate rules or multi-content patterns. These header names are unique enough that single-header matching provides high signal. -->
+<!-- audit: Uses http.header (generic header buffer) to match each C2 header independently. Each header gets its own SID for granular alerting. These header names are unique enough that single-header matching provides high signal. -->
+<!-- revision: SID 2100201 -> 2200101; expanded from single rule (X-ATOUXL only) to four rules covering all C2 headers (X-ATOUXL/X-BEEWOS/X-XPRKPD/X-JBWHIR) with SIDs 2200101-2200104. Title/msg narrowed to match detected header. -->
 
 **Status**: compile: pass (suricata 7.0.3) | confidence: medium
 
 ```
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - NemesIIS Custom C2 Header Detection (X-ATOUXL/X-BEEWOS/X-XPRKPD/X-JBWHIR)"; flow:established,to_server; http.header; content:"X-ATOUXL"; fast_pattern; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; metadata:author Actioner, created_at 2026-12-14; sid:2100201; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - NemesIIS C2 Header Detection - X-ATOUXL"; flow:established,to_server; http.header; content:"X-ATOUXL"; fast_pattern; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; metadata:author Actioner, created_at 2026-12-14; sid:2200101; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - NemesIIS C2 Header Detection - X-BEEWOS"; flow:established,to_server; http.header; content:"X-BEEWOS"; fast_pattern; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; metadata:author Actioner, created_at 2026-12-14; sid:2200102; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - NemesIIS C2 Header Detection - X-XPRKPD"; flow:established,to_server; http.header; content:"X-XPRKPD"; fast_pattern; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; metadata:author Actioner, created_at 2026-12-14; sid:2200103; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - NemesIIS C2 Header Detection - X-JBWHIR"; flow:established,to_server; http.header; content:"X-JBWHIR"; fast_pattern; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/; metadata:author Actioner, created_at 2026-12-14; sid:2200104; rev:1;)
 ```
 
 ### YARA: NemesIIS Sorry Ransomware and Exploitation Artifacts
 
-Detects PE files containing NemesIIS status markers, C2 header strings, and Sorry ransomware indicators, as well as non-PE files (scripts, configs, logs) containing 3+ indicator strings.
+Detects PE files containing NemesIIS status markers, C2 header strings, and Sorry ransomware indicators, as well as non-PE files (scripts, configs, logs) containing 4+ indicator strings.
 
-<!-- audit: yarac compiled successfully. PE condition (uint16(0) == 0x5A4D) requires 2 markers, 2 C2 headers, or combined marker+path; non-PE branch requires 3 of any. Strings are ascii+wide to catch both encodings. Hash meta references the ransom note SHA-256. -->
+<!-- audit: yarac compiled successfully. PE condition (uint16(0) == 0x5A4D) requires 2 markers, 2 C2 headers, or combined marker+path; non-PE branch requires 4 of any. Strings are ascii+wide to catch both encodings. Hash meta references the ransom note SHA-256. -->
+<!-- revision: Removed duplicate $ext string (".sorry" ascii, redundant with $ransom1 ".sorry" ascii wide). PE condition clause updated to use $ransom1 in place of $ext. Non-PE threshold raised from 3 to 4 to compensate for removed duplicate inflating match count. -->
 
-**Status**: compile: pass (yarac 4.5.0) | confidence: high
+**Status**: compile: pass (yarac 4.5.0) | confidence: high (PE), medium (non-PE)
 
 ```yara
 rule NemesIIS_Sorry_Ransomware_Indicators
@@ -513,7 +488,6 @@ rule NemesIIS_Sorry_Ransomware_Indicators
         $path3 = "iisexpress_worker.exe" ascii wide
         $ransom1 = ".sorry" ascii wide
         $ransom2 = "nmsadm" ascii wide
-        $ext = ".sorry" ascii
 
     condition:
         uint16(0) == 0x5A4D and (
@@ -521,10 +495,10 @@ rule NemesIIS_Sorry_Ransomware_Indicators
             2 of ($header*) or
             (1 of ($marker*) and 1 of ($path*)) or
             ($ransom1 and $ransom2) or
-            (1 of ($path*) and $ext)
+            (1 of ($path*) and $ransom1)
         )
         or
-        (not uint16(0) == 0x5A4D and 3 of them)
+        (not uint16(0) == 0x5A4D and 4 of them)
 }
 ```
 

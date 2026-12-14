@@ -1,0 +1,34 @@
+title: NemesIIS - Sorry Ransomware File Extension and Indicators
+id: 4d7e2f1b-8c3a-45d9-b6f0-1e9a3c5d7b2f
+status: experimental
+description: >
+    Detects indicators of the Sorry ransomware deployed via NemesIIS exploitation chains,
+    including the .sorry file extension, the nmsadm local account, and the iisexpress_worker.exe miner.
+references:
+    - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+    - https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
+author: Actioner
+date: 2026-12-14
+tags:
+    - attack.t1486
+    - attack.t1496
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_sorry_ext:
+        TargetFilename|endswith: '.sorry'
+    selection_miner:
+        TargetFilename|contains:
+            - '\ASPNET_Cache\iisexpress_worker.exe'
+    selection_nemesis_staging:
+        TargetFilename|contains: '\nemesis_url\main_'
+    selection_device_health:
+        TargetFilename|contains|all:
+            - '\DeviceHealth_'
+            - '\project.xml'
+    condition: selection_sorry_ext or selection_miner or selection_nemesis_staging or selection_device_health
+falsepositives:
+    - Applications legitimately using .sorry file extension (extremely unlikely)
+    - Windows Device Health Attestation service creating DeviceHealth_ prefixed paths (filter by co-occurring project.xml)
+level: critical
