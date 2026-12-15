@@ -1,0 +1,10 @@
+# Neural Override RAT - Snort Detection Rules
+# Generated: 2026-12-15 | Author: Actioner
+# Reference: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+# Prerequisite: All rules require TLS-terminating inspection (both Telegram and OpenRouter use HTTPS)
+
+# Hunting-tier: fires on ALL OpenRouter API traffic, not artifact-specific to Neural Override
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - OpenRouter LLM API Chat Completions (Hunting)"; flow:established,to_server; content:"/api/v1/chat/completions"; http_uri; fast_pattern; content:"openrouter"; http_header; sid:2100010; rev:1; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/;)
+
+# High-confidence: specific Telegram Bot ID from Neural Override RAT
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - Neural Override RAT Telegram Bot C2 (Bot ID 7122631458)"; flow:established,to_server; content:"/bot7122631458|3A|"; http_uri; fast_pattern; sid:2100011; rev:1; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/;)

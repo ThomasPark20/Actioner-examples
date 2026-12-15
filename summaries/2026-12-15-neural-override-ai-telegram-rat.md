@@ -3,7 +3,8 @@
 Prepared by: Actioner
 Classification: TLP:WHITE
 Date: 2026-12-15
-Version: 1.0-draft
+Version: 1.0
+<!-- revision: critic NEEDS-REVISION applied — defanged IOCs in Remediation; reframed USB autorun caveat; annotated CISA link as generic; added TLS-inspection prerequisite for all Snort/Suricata rules; downgraded Defender-evasion Sigma to medium (behavioral supplement), fixed its description; downgraded both OpenRouter network rules to low/hunting-tier; added TLS-inspection caveats on Telegram network rules. -->
 
 ## Executive Summary
 
@@ -216,7 +217,7 @@ $hashes = @(
 
 ### Remediation
 
-1. **Containment**: Isolate affected hosts; block outbound traffic to `api.telegram.org` and `openrouter.ai` at the firewall (assess impact to legitimate Telegram and OpenRouter usage first)
+1. **Containment**: Isolate affected hosts; block outbound traffic to `api[.]telegram[.]org` and `openrouter[.]ai` at the firewall (assess impact to legitimate Telegram and OpenRouter usage first)
 2. **Eradication**: Remove all SystemHelper persistence artifacts (registry key, scheduled tasks, service, startup folder, System32 copies, backup file), remove autorun.inf from removable media
 3. **Recovery**: Re-enable Windows Defender protections; restore ransomware-encrypted files from backup (key.enc contains the RSA-wrapped AES key but requires the private key)
 4. **Credential rotation**: Rotate all Chrome-stored credentials on affected systems; note that DPAPI-encrypted passwords may not have been successfully exfiltrated but treat as compromised
@@ -227,12 +228,12 @@ $hashes = @(
 - Implement application whitelisting to prevent unauthorized Python execution
 - Enforce Tamper Protection on Windows Defender to prevent programmatic disabling
 - Restrict schtasks.exe and service creation from non-administrative Python processes
-- Disable USB autorun via Group Policy
+- Verify USB AutoRun remains disabled via Group Policy (disabled by default on modern Windows; confirm it has not been re-enabled)
 - Monitor for SCADA/Modbus port scanning (port 502) from non-OT network segments
 
 ## Detection Rules
 
-These detections target Neural Override RAT artifacts at PoC/advisory-specific altitude. Sigma rules convert cleanly to Splunk and CrowdStrike (LogScale); Snort rules validated against Snort 2.9.20; Suricata validated on 7.0.3. Compiles do not equal fires -- verify in your pipeline.
+These detections target Neural Override RAT artifacts at PoC/advisory-specific altitude. Sigma rules convert cleanly to Splunk and CrowdStrike (LogScale); Snort rules validated against Snort 2.9.20; Suricata validated on 7.0.3. Compiles do not equal fires -- verify in your pipeline. **Prerequisite for all Snort/Suricata rules:** both Telegram Bot API and OpenRouter API communicate over HTTPS (TLS); the network rules below require TLS-terminating inspection (SSL/TLS proxy or decryption) to see plaintext HTTP content. Without TLS inspection, only the Suricata `tls.sni` variant (not provided here) would fire on the unencrypted SNI field.
 
 ### Sigma: Neural Override SystemHelper Registry Persistence
 Detects the RAT installing persistence via its distinctive `SystemHelper` registry Run key pointing to SystemHelper.py or SystemHelper.exe.
@@ -267,18 +268,19 @@ falsepositives:
 level: high
 ```
 
-### Sigma: Neural Override Defender Evasion via Python-Spawned PowerShell
-Detects Python spawning PowerShell to disable Windows Defender real-time monitoring via Set-MpPreference, matching the RAT's `bypass_av()` function.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma convert --without-pipeline splunk 0, log_scale 0; splunk_windows pipeline 0. Keys on the distinctive parent-child chain (python → powershell + Set-MpPreference + DisableRealtimeMonitoring). FP: admin Python automation scripts disabling Defender, uncommon but possible. -->
+### Sigma: Python-Spawned PowerShell Disabling Defender Real-Time Monitoring (Behavioral Supplement)
+Detects Python spawning PowerShell to disable Windows Defender real-time monitoring via Set-MpPreference -DisableRealtimeMonitoring. Behavioral supplement -- not artifact-specific to Neural Override; fires on any Python-to-PowerShell Defender-disable chain.
+**Status:** compile ✅ compiles · confidence: medium
+<!-- audit: sigma convert --without-pipeline splunk 0, log_scale 0; splunk_windows pipeline 0. Keys on the parent-child chain (python → powershell + Set-MpPreference + DisableRealtimeMonitoring). Downgraded from high to medium per critic: behavioral/TTP-layer rule, not artifact-specific. Only matches DisableRealtimeMonitoring, not all nine flags from bypass_av(). FP: admin Python automation scripts disabling Defender, uncommon but possible. -->
 ```yaml
-title: Neural Override RAT Windows Defender Evasion via Set-MpPreference
+title: Python-Spawned PowerShell Disabling Defender Real-Time Monitoring
 id: c4d8f2a5-0b3e-4f9c-b726-8e1a4d9f3c0b
 status: experimental
 description: >
-    Detects the Neural Override RAT disabling multiple Windows Defender protections
-    via PowerShell Set-MpPreference commands, matching the observed bypass_av() function
-    that disables real-time, behavior, script, and IOAV monitoring in rapid succession.
+    Detects Python spawning PowerShell to disable Windows Defender real-time monitoring
+    via Set-MpPreference -DisableRealtimeMonitoring $true. This behavioral pattern is
+    consistent with the Neural Override RAT bypass_av() function but is not artifact-specific;
+    it matches any Python process chain that disables Defender real-time monitoring only.
 references:
     - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
 author: Actioner
@@ -304,7 +306,7 @@ detection:
     condition: selection_parent and selection_cmd
 falsepositives:
     - Administrators legitimately disabling Defender via Python automation scripts
-level: high
+level: medium
 ```
 
 ### Sigma: Neural Override SystemHelper Scheduled Task Creation
@@ -341,34 +343,34 @@ falsepositives:
 level: high
 ```
 
-### Snort: Neural Override OpenRouter LLM C2 Endpoint
-Detects outbound HTTP to the OpenRouter chat completions API used by the RAT for autonomous attack planning. Scope to non-developer segments to reduce FPs from legitimate OpenRouter usage.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: snort 2.9.20 -T exit 0 (minimal config with http_inspect preprocessor). Keys on the specific OpenRouter API path + host header. FP: legitimate developer/research usage of OpenRouter API — scope rule to non-developer network segments. -->
+### Snort: OpenRouter LLM API Traffic (Hunting-Tier)
+Detects outbound HTTP to the OpenRouter chat completions API endpoint. Hunting-tier only -- not artifact-specific to Neural Override; fires on all OpenRouter API traffic. Requires TLS inspection to see plaintext HTTP.
+**Status:** compile ✅ compiles · confidence: low
+<!-- audit: snort 2.9.20 -T exit 0. Downgraded from medium to low per critic: not artifact-specific, fires on ALL OpenRouter traffic. Requires TLS-terminating inspection (openrouter.ai is HTTPS-only). Scope to non-developer segments; pair with host-based Sigma anchors for Neural Override attribution. -->
 ```snort
-alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - Neural Override RAT OpenRouter LLM C2 Endpoint"; flow:established,to_server; content:"/api/v1/chat/completions"; http_uri; fast_pattern; content:"openrouter"; http_header; sid:2100010; rev:1; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/;)
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - OpenRouter LLM API Chat Completions (Hunting)"; flow:established,to_server; content:"/api/v1/chat/completions"; http_uri; fast_pattern; content:"openrouter"; http_header; sid:2100010; rev:1; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/;)
 ```
 
 ### Snort: Neural Override Telegram Bot C2 (Bot ID 7122631458)
-Detects HTTP requests to the Telegram Bot API using the specific bot ID associated with Neural Override.
+Detects HTTP requests to the Telegram Bot API using the specific bot ID associated with Neural Override. Requires TLS inspection (Telegram API is HTTPS-only).
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: snort 2.9.20 -T exit 0. Keys on the exact bot ID in the URI path (/bot7122631458:). Colon encoded as |3A| for reliable matching. FP: near-zero — this is a specific Telegram bot token prefix. -->
+<!-- audit: snort 2.9.20 -T exit 0. Keys on the exact bot ID in the URI path (/bot7122631458:). Colon encoded as |3A| for reliable matching. FP: near-zero — this is a specific Telegram bot token prefix. TLS inspection required: api.telegram.org is HTTPS-only. -->
 ```snort
 alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - Neural Override RAT Telegram Bot C2 (Bot ID 7122631458)"; flow:established,to_server; content:"/bot7122631458|3A|"; http_uri; fast_pattern; sid:2100011; rev:1; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/;)
 ```
 
-### Suricata: Neural Override OpenRouter LLM C2 Endpoint
-Detects outbound HTTP to the OpenRouter chat completions endpoint used for autonomous attack planning. Scope to non-developer segments to reduce FPs.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: suricata 7.0.3 -T exit 0. Uses dot-notation sticky buffers (http.uri, http.host). FP: legitimate OpenRouter API usage from developer hosts. -->
+### Suricata: OpenRouter LLM API Traffic (Hunting-Tier)
+Detects outbound HTTP to the OpenRouter chat completions endpoint. Hunting-tier only -- not artifact-specific to Neural Override; fires on all OpenRouter API traffic. Requires TLS inspection to see plaintext HTTP.
+**Status:** compile ✅ compiles · confidence: low
+<!-- audit: suricata 7.0.3 -T exit 0. Downgraded from medium to low per critic: not artifact-specific, fires on ALL OpenRouter traffic. Requires TLS-terminating inspection (openrouter.ai is HTTPS-only). Uses dot-notation sticky buffers (http.uri, http.host). Scope to non-developer segments; pair with host-based Sigma anchors. -->
 ```suricata
-alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT OpenRouter LLM C2 Endpoint"; flow:established,to_server; http.uri; content:"/api/v1/chat/completions"; fast_pattern; http.host; content:"openrouter.ai"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-15; sid:2200010; rev:1;)
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - OpenRouter LLM API Chat Completions (Hunting)"; flow:established,to_server; http.uri; content:"/api/v1/chat/completions"; fast_pattern; http.host; content:"openrouter.ai"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-15; sid:2200010; rev:1;)
 ```
 
 ### Suricata: Neural Override Telegram Bot C2 (Bot ID 7122631458)
-Detects HTTP to the Telegram Bot API with the specific bot ID and host, providing high-confidence C2 identification.
+Detects HTTP to the Telegram Bot API with the specific bot ID and host, providing high-confidence C2 identification. Requires TLS inspection (Telegram API is HTTPS-only).
 **Status:** compile ✅ compiles · confidence: high
-<!-- audit: suricata 7.0.3 -T exit 0. Keys on exact bot ID in URI + api.telegram.org host. FP: near-zero — specific bot token. -->
+<!-- audit: suricata 7.0.3 -T exit 0. Keys on exact bot ID in URI + api.telegram.org host. FP: near-zero — specific bot token. TLS inspection required: api.telegram.org is HTTPS-only. -->
 ```suricata
 alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT Telegram Bot C2 (Bot ID 7122631458)"; flow:established,to_server; http.uri; content:"/bot7122631458:"; fast_pattern; http.host; content:"api.telegram.org"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-15; sid:2200011; rev:1;)
 ```
@@ -439,7 +441,7 @@ rule Malware_NeuralOverride_RAT_Strings
 
 - [Palo Alto Unit 42 - Neural Override AI-Orchestrated RAT](https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/) — Primary technical analysis of all six builds, capability assessment, and attribution
 - [Unit 42 Timely Threat Intel GitHub (IOC File)](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel) — SHA-256 hashes, Telegram/OpenRouter identifiers, and host indicators for all builds
-- [CISA Advisory AA26-231A](https://www.cisa.gov/news-events/cybersecurity-advisories) — Referenced advisory on AI-generated exploitation scripts targeting PLCs
+- [CISA Advisory AA26-231A](https://www.cisa.gov/news-events/cybersecurity-advisories) — Referenced advisory on AI-generated exploitation scripts targeting PLCs (note: link points to CISA advisories index; the specific AA26-231A URL was not publicly catalogued at time of writing)
 
 ---
 *Report generated by Actioner*
