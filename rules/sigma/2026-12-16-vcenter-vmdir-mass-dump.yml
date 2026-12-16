@@ -29,4 +29,4 @@ detection:
 falsepositives:
     - Legitimate LDAP searches by identity management tools
     - vCenter replication traffic
-level: high
+level: medium

@@ -1,0 +1,23 @@
+title: Bex Supply Chain - HTTP POST Exfiltration to Attacker IP
+id: 7a3c1e4b-9f2d-4a6e-8b7c-1d5e8f0a3c2b
+status: experimental
+description: Detects HTTP POST requests to the attacker-controlled IP 109.238.87.4 on port 46001 with the distinctive X-I126-Tag header, used in the bex-co/bex supply chain attack to exfiltrate production secrets.
+references:
+    - https://www.stepsecurity.io/blog/bex-co-bex-compromise
+    - https://thehackernews.com/2026/12/bex-supply-chain-attack-dumps.html
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1041
+    - attack.t1567
+logsource:
+    category: proxy
+detection:
+    selection:
+        cs-method: 'POST'
+        dst-ip: '109.238.87.4'
+        dst-port: 46001
+    condition: selection
+falsepositives:
+    - Legitimate traffic to this IP is extremely unlikely
+level: critical

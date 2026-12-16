@@ -3,8 +3,9 @@ id: 8b4f2a93-e5d0-4c6b-9f7e-3a2b1d0c4e8f
 status: experimental
 description: >
     Detects creation of the rogue account 'svcmon' (Service Monitor) in
-    VMware vCenter SSO directory, as observed in active exploitation of
-    CVE-2026-123903 vmdir authentication bypass.
+    VMware vCenter SSO/vmdir directory, as observed in active exploitation
+    of CVE-2026-123903. The account is created via LDAP add operations
+    logged by vmdird.
 references:
     - https://www.securityweek.com/critical-vmware-vcenter-flaw-exploited-in-ai-assisted-attack/
     - https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter/
@@ -13,15 +14,14 @@ date: 2026/12/16
 tags:
     - attack.t1136.002
 logsource:
-    category: webserver
+    product: linux
+    service: syslog
 detection:
-    selection_logfile:
-        cs-uri-stem|contains:
-            - '/sso-adminserver/'
-            - '/vmdir/'
-    selection_account:
-        cs-uri-query|contains: 'svcmon'
-    condition: selection_logfile and selection_account
+    selection:
+        SyslogMessage|contains|all:
+            - 'vmdird'
+            - 'cn=svcmon'
+    condition: selection
 falsepositives:
     - Legitimate account named svcmon created by IT administrators
 level: high

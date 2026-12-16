@@ -1,0 +1,25 @@
+title: Bex Supply Chain - Secret Encoding Markers in CI Logs
+id: 6e1a3c5b-7d2f-4e8a-9b0c-1f3a5c7d9e2b
+status: experimental
+description: Detects two or more of the distinctive .HEX=, .REV=, and .DOT= encoding markers used in the bex-co/bex supply chain attack Stage 3 to encode secrets in multiple representations for log exfiltration, evading GitHub's literal-match secret masking.
+references:
+    - https://www.stepsecurity.io/blog/bex-co-bex-compromise
+    - https://thehackernews.com/2026/12/bex-supply-chain-attack-dumps.html
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1027
+    - attack.t1020
+logsource:
+    category: webserver
+detection:
+    selection_hex:
+        cs-body|contains: '.HEX='
+    selection_rev:
+        cs-body|contains: '.REV='
+    selection_dot:
+        cs-body|contains: '.DOT='
+    condition: (selection_hex and selection_rev) or (selection_hex and selection_dot) or (selection_rev and selection_dot)
+falsepositives:
+    - Debug output using similar encoding suffixes in the same log line
+level: high

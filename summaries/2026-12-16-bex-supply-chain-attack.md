@@ -247,7 +247,7 @@ author: Actioner
 date: 2026/12/16
 tags:
     - attack.t1020
-    - attack.t1537
+    - attack.t1567
 logsource:
     category: webserver
 detection:
@@ -294,8 +294,6 @@ falsepositives:
 level: high
 ```
 
-<!-- AUDIT: Validated via sigma convert --without-pipeline -t splunk (exit 0) and sigma convert --without-pipeline -t log_scale (exit 0). Confidence medium because legitimate CI pipelines may read secrets for deployment, requiring tuning of the ParentImage filter. T1552.007 (Container API) correctly maps to Kubernetes secret access. -->
-
 ### Sigma: Secret Encoding Markers in CI Logs
 Detects two or more of the .HEX=, .REV=, .DOT= encoding markers used to evade GitHub's literal-match secret masking. Logsource `category: webserver` / `cs-body` applies when CI log output is ingested via web proxy or HTTP-based log forwarding; adjust logsource for other CI log ingestion paths.
 **Status:** compile ✅ compiles · confidence: medium
@@ -322,7 +320,7 @@ detection:
         cs-body|contains: '.REV='
     selection_dot:
         cs-body|contains: '.DOT='
-    condition: 2 of selection_*
+    condition: (selection_hex and selection_rev) or (selection_hex and selection_dot) or (selection_rev and selection_dot)
 falsepositives:
     - Debug output using similar encoding suffixes in the same log line
 level: high
@@ -336,8 +334,6 @@ Detects outbound HTTP POST to the C2 IP:port with the /i126 URI and X-I126-Tag h
 alert tcp $HOME_NET any -> 109.238.87.4 46001 (msg:"Actioner - Bex Supply Chain HTTP POST Exfiltration to 109.238.87.4:46001"; flow:established,to_server; content:"POST"; depth:4; content:"/i126"; content:"X-I126-Tag"; fast_pattern; classtype:trojan-activity; reference:url,www.stepsecurity.io/blog/bex-co-bex-compromise; sid:2100101; rev:1;)
 ```
 
-<!-- AUDIT: Validated via snort -c /etc/snort/snort.conf -R <file> -T (exit 0). Snort 2 format confirmed (not Snort 3). "Invalid pidfile suffix" warning is cosmetic and unrelated to rule validity. Rule matches on three content anchors: POST method, /i126 URI path, and X-I126-Tag header (fast_pattern). Specific to attacker IP:port. -->
-
 ### Suricata: HTTP POST Exfiltration
 Detects outbound HTTP POST to the C2 IP:port with the /i126 URI and X-I126-Tag header using Suricata dot-notation sticky buffers.
 **Status:** compile ✅ compiles · confidence: high
@@ -345,8 +341,6 @@ Detects outbound HTTP POST to the C2 IP:port with the /i126 URI and X-I126-Tag h
 ```suricata
 alert http $HOME_NET any -> 109.238.87.4 46001 (msg:"Actioner - Bex Supply Chain HTTP POST Exfiltration to 109.238.87.4:46001"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/i126"; http.header; content:"X-I126-Tag"; fast_pattern; classtype:trojan-activity; reference:url,www.stepsecurity.io/blog/bex-co-bex-compromise; metadata:author Actioner, created_at 2026-12-16; sid:2200101; rev:1;)
 ```
-
-<!-- AUDIT: Validated via suricata -T -S <file> -l /tmp/actioner (exit 0). Uses Suricata's dot-notation sticky buffers (http.method, http.uri, http.header) for proper HTTP parsing. SID 2200101 chosen to avoid conflict with Snort SID. -->
 
 ### YARA: Exfiltration Hook Code
 Detects the i126_exfil function and EXFILB64 markers from the Stage 1 exfiltration hook.
@@ -383,8 +377,6 @@ rule SupplyChain_Bex_Exfil_Hook
 }
 ```
 
-<!-- AUDIT: Validated via yarac (exit 0). Three-branch OR in condition covers: (1) exfil function + C2 IP, (2) EXFILB64 marker + supporting indicators, (3) C2 connection pattern. filesize < 500KB prevents scanning large archives. All strings are ASCII as the malicious code is Python source. -->
-
 ### YARA: Log Redactor Bypass
 Detects the log redactor bypass that passes EXFILB64:: lines through unredacted.
 **Status:** compile ✅ compiles · confidence: high
@@ -412,8 +404,6 @@ rule SupplyChain_Bex_Redactor_Bypass
         ($add_mask or $public_log)
 }
 ```
-
-<!-- AUDIT: Validated via yarac (exit 0). Requires the EXFILB64 bypass marker co-located with redactor.redact reference, plus either the GitHub Actions add-mask directive or public_log module name. Tight condition minimizes false positives. filesize < 100KB scoped to Python source modules. -->
 
 ### YARA: Stage 3 Secret Dumping Workflow
 Detects Stage 3 GitHub Actions workflow files with encoding markers and secret-dumping commands.
@@ -451,8 +441,6 @@ rule SupplyChain_Bex_Stage3_Exfil_Workflow
         )
 }
 ```
-
-<!-- AUDIT: Validated via yarac (exit 0). Three-branch condition covers: (1) encoding markers + I174/I180 identifiers, (2) GitHub Actions toJSON(secrets) with encoding markers, (3) shell encoding commands with BEGIN/END delimiters. filesize < 1MB covers YAML workflow files. -->
 
 ## Lessons Learned
 
