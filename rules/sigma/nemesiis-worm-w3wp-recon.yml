@@ -1,0 +1,32 @@
+title: NemesIIS Post-Exploitation Reconnaissance from IIS Worker
+id: d4a0f6e8-3b9c-4d2f-b7e5-0c1a8d4f3e2b
+status: experimental
+description: Detects common reconnaissance commands spawned by w3wp.exe, consistent with NemesIIS post-exploitation activity including ARTEX framework usage.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    - https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1082
+    - attack.t1033
+    - attack.t1049
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\w3wp.exe'
+    selection_recon:
+        Image|endswith:
+            - '\whoami.exe'
+            - '\hostname.exe'
+            - '\ipconfig.exe'
+            - '\tasklist.exe'
+            - '\netstat.exe'
+            - '\net.exe'
+            - '\route.exe'
+    condition: selection_parent and selection_recon
+falsepositives:
+    - Health monitoring scripts running within IIS context
+level: high

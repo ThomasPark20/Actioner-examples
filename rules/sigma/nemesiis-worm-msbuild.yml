@@ -1,0 +1,23 @@
+title: NemesIIS Sorry Ransomware - MSBuild Execution from IIS
+id: e5b1a7f9-4c0d-4e3a-c8f6-1d2b9e5a4f3c
+status: experimental
+description: Detects w3wp.exe spawning MSBuild.exe, used by Sorry ransomware for in-memory .NET assembly execution post NemesIIS exploitation.
+references:
+    - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+    - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1218.004
+    - attack.t1190
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\w3wp.exe'
+        Image|endswith: '\MSBuild.exe'
+    condition: selection
+falsepositives:
+    - Unlikely on production IIS servers - MSBuild is a build tool, not a web server component
+level: critical

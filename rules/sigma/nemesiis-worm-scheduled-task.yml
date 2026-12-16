@@ -1,0 +1,25 @@
+title: NemesIIS Autohunt Worm - Scheduled Task Creation
+id: 9d4f2a1b-6e3c-4d8a-b7f5-2c9e0a8d1f6b
+status: experimental
+description: Detects creation of scheduled tasks named WinDefUpd or WinDefUpdBoot, used by the NemesIIS Autohunt worm for persistence.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    - https://thehackernews.com/2026/12/self-spreading-worm-exploits-critical.html
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|endswith:
+            - '\schtasks.exe'
+        CommandLine|contains:
+            - 'WinDefUpd'
+            - 'WinDefUpdBoot'
+    condition: selection
+falsepositives:
+    - Unlikely - these task names are specific to the NemesIIS worm
+level: critical
