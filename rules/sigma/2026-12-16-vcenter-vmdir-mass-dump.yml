@@ -1,0 +1,32 @@
+title: VMware vCenter vmdir Mass Directory Dump (CVE-2026-123903 Post-Exploitation)
+id: 0d6b4c15-a7f2-4e8d-1b9a-5c4d3f2e6a0b
+status: experimental
+description: >
+    Detects bulk LDAP search operations against vCenter vmdir that dump
+    large numbers of directory entries (users, groups, service principals),
+    consistent with CVE-2026-123903 post-exploitation where attackers
+    dumped 1500+ directory entries over a single session.
+references:
+    - https://www.securityweek.com/critical-vmware-vcenter-flaw-exploited-in-ai-assisted-attack/
+    - https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1087.002
+logsource:
+    product: linux
+    service: syslog
+detection:
+    selection:
+        SyslogMessage|contains|all:
+            - 'vmdird'
+            - 'ldap_search'
+    filter_normal:
+        SyslogMessage|contains:
+            - 'replication'
+            - 'healthcheck'
+    condition: selection and not filter_normal
+falsepositives:
+    - Legitimate LDAP searches by identity management tools
+    - vCenter replication traffic
+level: high

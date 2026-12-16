@@ -1,0 +1,35 @@
+title: VMware vCenter vmdir LDAP Authentication Bypass Attempt (CVE-2026-123903)
+id: 7a3e1f82-d4c9-4b5a-8e6d-2f1a0c9b3d7e
+status: experimental
+description: >
+    Detects network connections to VMware vCenter LDAP/LDAPS ports (389/636)
+    from unusual sources, which may indicate exploitation of CVE-2026-123903
+    vmdir authentication bypass. The vulnerability allows unauthenticated
+    attackers to gain administrator access via a failed LDAP SASL SRP bind.
+references:
+    - https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter/
+    - https://www.securityweek.com/critical-vmware-vcenter-flaw-exploited-in-ai-assisted-attack/
+    - https://www.deepwatch.com/labs/ca-26-053-critical-vmware-vcenter-authentication-bypass-cve-2026-123903/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1190
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        DestinationPort:
+            - 389
+            - 636
+        Initiated: 'true'
+    filter_known_mgmt:
+        SourceIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+    condition: selection and not filter_known_mgmt
+falsepositives:
+    - Legitimate LDAP clients from non-RFC1918 addresses
+    - Third-party identity providers reaching vCenter vmdir
+level: medium
