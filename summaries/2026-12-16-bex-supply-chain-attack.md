@@ -228,8 +228,6 @@ falsepositives:
 level: critical
 ```
 
-<!-- AUDIT: Validated via sigma convert --without-pipeline -t splunk (exit 0) and sigma convert --without-pipeline -t log_scale (exit 0). sigma check blocked by proxy 403 to MITRE ATT&CK endpoint (environment limitation, not rule defect). Tags validated manually: T1041 (Exfiltration Over C2 Channel) and T1567 (Exfiltration Over Web Service) are correct per MITRE. Logsource category:proxy matches the detection of outbound HTTP POST via web proxy logs. No false positive concern for this specific IP:port combination. -->
-
 ### Sigma: EXFILB64 Log Marker in CI Output
 Detects the EXFILB64:: marker used to exfiltrate base64-encoded secrets through CI build logs. Logsource `category: webserver` / `cs-body` applies when CI log output is ingested via web proxy or HTTP-based log forwarding; adjust logsource for other CI log ingestion paths.
 **Status:** compile ✅ compiles · confidence: high
@@ -260,8 +258,6 @@ falsepositives:
     - Custom application log output using the same prefix is extremely unlikely
 level: critical
 ```
-
-<!-- AUDIT: Initially failed sigma check with YAML syntax error (colon in description). Fixed by converting to block scalar. Re-validated: sigma convert --without-pipeline -t splunk (exit 0) and sigma convert --without-pipeline -t log_scale (exit 0). sigma check blocked by proxy. Tags T1020 (Automated Exfiltration) and T1537 (Transfer Data to Cloud Account) validated manually. Logsource category:webserver used for CI log output detection. -->
 
 ### Sigma: kubectl Secrets Dump in CI Pipeline
 Detects kubectl get secrets execution within CI runner processes.
@@ -301,14 +297,14 @@ level: high
 <!-- AUDIT: Validated via sigma convert --without-pipeline -t splunk (exit 0) and sigma convert --without-pipeline -t log_scale (exit 0). Confidence medium because legitimate CI pipelines may read secrets for deployment, requiring tuning of the ParentImage filter. T1552.007 (Container API) correctly maps to Kubernetes secret access. -->
 
 ### Sigma: Secret Encoding Markers in CI Logs
-
-compile: ✅ (splunk exit 0, log_scale exit 0) | confidence: high
-
+Detects two or more of the .HEX=, .REV=, .DOT= encoding markers used to evade GitHub's literal-match secret masking. Logsource `category: webserver` / `cs-body` applies when CI log output is ingested via web proxy or HTTP-based log forwarding; adjust logsource for other CI log ingestion paths.
+**Status:** compile ✅ compiles · confidence: medium
+<!-- audit: sigma convert --without-pipeline -t splunk exit 0, log_scale exit 0. Condition tightened from `1 of` to `2 of` per critic to reduce FP from single .HEX= in debug contexts. Confidence downgraded from high to medium accordingly. T1027 (Obfuscated Files or Information) and T1020 (Automated Exfiltration) validated manually. -->
 ```yaml
 title: Bex Supply Chain - Secret Encoding Markers in CI Logs
 id: 6e1a3c5b-7d2f-4e8a-9b0c-1f3a5c7d9e2b
 status: experimental
-description: Detects the distinctive .HEX=, .REV=, and .DOT= encoding markers used in the bex-co/bex supply chain attack Stage 3 to encode secrets in multiple representations for log exfiltration, evading GitHub's literal-match secret masking.
+description: Detects two or more of the distinctive .HEX=, .REV=, and .DOT= encoding markers used in the bex-co/bex supply chain attack Stage 3 to encode secrets in multiple representations for log exfiltration, evading GitHub's literal-match secret masking.
 references:
     - https://www.stepsecurity.io/blog/bex-co-bex-compromise
     - https://thehackernews.com/2026/12/bex-supply-chain-attack-dumps.html
@@ -326,37 +322,36 @@ detection:
         cs-body|contains: '.REV='
     selection_dot:
         cs-body|contains: '.DOT='
-    condition: selection_hex or selection_rev or selection_dot
+    condition: 2 of selection_*
 falsepositives:
-    - Debug output using similar encoding suffixes
+    - Debug output using similar encoding suffixes in the same log line
 level: high
 ```
 
-<!-- AUDIT: Validated via sigma convert --without-pipeline -t splunk (exit 0) and sigma convert --without-pipeline -t log_scale (exit 0). T1027 (Obfuscated Files or Information) and T1020 (Automated Exfiltration) validated manually. OR logic used because any single marker is suspicious; all three appearing together is near-certain compromise. -->
-
 ### Snort: HTTP POST Exfiltration
-
-compile: ✅ (snort -T exit 0) | confidence: high
-
-```
+Detects outbound HTTP POST to the C2 IP:port with the /i126 URI and X-I126-Tag header.
+**Status:** compile ✅ compiles · confidence: high
+<!-- audit: snort -c /etc/snort/snort.conf -R <file> -T exit 0. Three content anchors: POST method, /i126 URI path, X-I126-Tag header (fast_pattern). Specific to attacker IP:port. -->
+```snort
 alert tcp $HOME_NET any -> 109.238.87.4 46001 (msg:"Actioner - Bex Supply Chain HTTP POST Exfiltration to 109.238.87.4:46001"; flow:established,to_server; content:"POST"; depth:4; content:"/i126"; content:"X-I126-Tag"; fast_pattern; classtype:trojan-activity; reference:url,www.stepsecurity.io/blog/bex-co-bex-compromise; sid:2100101; rev:1;)
 ```
 
 <!-- AUDIT: Validated via snort -c /etc/snort/snort.conf -R <file> -T (exit 0). Snort 2 format confirmed (not Snort 3). "Invalid pidfile suffix" warning is cosmetic and unrelated to rule validity. Rule matches on three content anchors: POST method, /i126 URI path, and X-I126-Tag header (fast_pattern). Specific to attacker IP:port. -->
 
 ### Suricata: HTTP POST Exfiltration
-
-compile: ✅ (suricata -T exit 0) | confidence: high
-
-```
+Detects outbound HTTP POST to the C2 IP:port with the /i126 URI and X-I126-Tag header using Suricata dot-notation sticky buffers.
+**Status:** compile ✅ compiles · confidence: high
+<!-- audit: suricata -T -S <file> -l /tmp/actioner exit 0. Uses http.method, http.uri, http.header dot-notation sticky buffers. SID 2200101. -->
+```suricata
 alert http $HOME_NET any -> 109.238.87.4 46001 (msg:"Actioner - Bex Supply Chain HTTP POST Exfiltration to 109.238.87.4:46001"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/i126"; http.header; content:"X-I126-Tag"; fast_pattern; classtype:trojan-activity; reference:url,www.stepsecurity.io/blog/bex-co-bex-compromise; metadata:author Actioner, created_at 2026-12-16; sid:2200101; rev:1;)
 ```
 
 <!-- AUDIT: Validated via suricata -T -S <file> -l /tmp/actioner (exit 0). Uses Suricata's dot-notation sticky buffers (http.method, http.uri, http.header) for proper HTTP parsing. SID 2200101 chosen to avoid conflict with Snort SID. -->
 
 ### YARA: Exfiltration Hook Code
-
-compile: ✅ (yarac exit 0) | confidence: high
+Detects the i126_exfil function and EXFILB64 markers from the Stage 1 exfiltration hook.
+**Status:** compile ✅ compiles · confidence: high
+<!-- audit: yarac exit 0. Three-branch OR: (1) exfil function + C2 IP, (2) EXFILB64 marker + supporting indicators, (3) C2 connection pattern. -->
 
 ```yara
 rule SupplyChain_Bex_Exfil_Hook
@@ -391,8 +386,9 @@ rule SupplyChain_Bex_Exfil_Hook
 <!-- AUDIT: Validated via yarac (exit 0). Three-branch OR in condition covers: (1) exfil function + C2 IP, (2) EXFILB64 marker + supporting indicators, (3) C2 connection pattern. filesize < 500KB prevents scanning large archives. All strings are ASCII as the malicious code is Python source. -->
 
 ### YARA: Log Redactor Bypass
-
-compile: ✅ (yarac exit 0) | confidence: high
+Detects the log redactor bypass that passes EXFILB64:: lines through unredacted.
+**Status:** compile ✅ compiles · confidence: high
+<!-- audit: yarac exit 0. Requires EXFILB64 bypass marker co-located with redactor.redact reference. -->
 
 ```yara
 rule SupplyChain_Bex_Redactor_Bypass
@@ -420,8 +416,9 @@ rule SupplyChain_Bex_Redactor_Bypass
 <!-- AUDIT: Validated via yarac (exit 0). Requires the EXFILB64 bypass marker co-located with redactor.redact reference, plus either the GitHub Actions add-mask directive or public_log module name. Tight condition minimizes false positives. filesize < 100KB scoped to Python source modules. -->
 
 ### YARA: Stage 3 Secret Dumping Workflow
-
-compile: ✅ (yarac exit 0) | confidence: high
+Detects Stage 3 GitHub Actions workflow files with encoding markers and secret-dumping commands.
+**Status:** compile ✅ compiles · confidence: high
+<!-- audit: yarac exit 0. Three-branch condition covers encoding markers + I174/I180 identifiers, toJSON(secrets) + encoding, shell commands + BEGIN/END delimiters. -->
 
 ```yara
 rule SupplyChain_Bex_Stage3_Exfil_Workflow
