@@ -3,7 +3,7 @@
 Prepared by: Actioner
 Classification: TLP:CLEAR
 Date: 2026-12-16
-Version: DRAFT
+Version: 1.0
 
 ## Executive Summary
 
@@ -142,7 +142,6 @@ The C2 endpoint received both direct HTTP POST exfiltration from the `i126_exfil
 | T1567 | Exfiltration Over Web Service | Encoded secrets printed to public GitHub Actions build logs |
 | T1027 | Obfuscated Files or Information | Multi-format encoding (hex, reversed, dot-separated) to evade secret masking |
 | T1020 | Automated Exfiltration | Automated secret dumping and exfiltration via CI/CD pipeline workflows |
-| T1537 | Transfer Data to Cloud Account | Exfiltration of secrets through public CI log output |
 
 ## Impact Assessment
 
@@ -200,8 +199,8 @@ grep -rE 'kubectl.*get.*secrets' /path/to/ci/logs/
 Nine detection rules covering the Bex supply chain attack's key indicators: HTTP exfiltration to the attacker C2, log-based exfiltration markers (EXFILB64::, .HEX=/.REV=/.DOT=), CI-context secret dumping, and file-level detection of the malicious code patterns. Note that the network rules (Sigma proxy, Snort, Suricata) are specific to the known C2 IP 109.238.87.4:46001 and will need updating if the attacker pivots infrastructure.
 
 ### Sigma: HTTP POST Exfiltration to Attacker IP
-
-compile: ✅ (splunk exit 0, log_scale exit 0) | confidence: high
+Detects HTTP POST requests to the attacker C2 IP 109.238.87.4:46001 with the distinctive X-I126-Tag header.
+**Status:** compile ✅ compiles · confidence: high
 
 ```yaml
 title: Bex Supply Chain - HTTP POST Exfiltration to Attacker IP
@@ -232,8 +231,8 @@ level: critical
 <!-- AUDIT: Validated via sigma convert --without-pipeline -t splunk (exit 0) and sigma convert --without-pipeline -t log_scale (exit 0). sigma check blocked by proxy 403 to MITRE ATT&CK endpoint (environment limitation, not rule defect). Tags validated manually: T1041 (Exfiltration Over C2 Channel) and T1567 (Exfiltration Over Web Service) are correct per MITRE. Logsource category:proxy matches the detection of outbound HTTP POST via web proxy logs. No false positive concern for this specific IP:port combination. -->
 
 ### Sigma: EXFILB64 Log Marker in CI Output
-
-compile: ✅ (splunk exit 0, log_scale exit 0) | confidence: high
+Detects the EXFILB64:: marker used to exfiltrate base64-encoded secrets through CI build logs. Logsource `category: webserver` / `cs-body` applies when CI log output is ingested via web proxy or HTTP-based log forwarding; adjust logsource for other CI log ingestion paths.
+**Status:** compile ✅ compiles · confidence: high
 
 ```yaml
 title: Bex Supply Chain - EXFILB64 Log Marker in CI Output
@@ -265,8 +264,8 @@ level: critical
 <!-- AUDIT: Initially failed sigma check with YAML syntax error (colon in description). Fixed by converting to block scalar. Re-validated: sigma convert --without-pipeline -t splunk (exit 0) and sigma convert --without-pipeline -t log_scale (exit 0). sigma check blocked by proxy. Tags T1020 (Automated Exfiltration) and T1537 (Transfer Data to Cloud Account) validated manually. Logsource category:webserver used for CI log output detection. -->
 
 ### Sigma: kubectl Secrets Dump in CI Pipeline
-
-compile: ✅ (splunk exit 0, log_scale exit 0) | confidence: medium
+Detects kubectl get secrets execution within CI runner processes.
+**Status:** compile ✅ compiles · confidence: medium
 
 ```yaml
 title: Bex Supply Chain - kubectl Secrets Dump in CI Pipeline
