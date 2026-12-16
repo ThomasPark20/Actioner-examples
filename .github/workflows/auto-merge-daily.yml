@@ -1,0 +1,47 @@
+# Merges the Actioner daily-run PRs so main stays current (the run deduplicates
+# against main; unmerged PRs make it re-research threats it already covered).
+#
+# Runs every day after the 6am America/Toronto pipeline, and on demand.
+# Merges open PRs from this repo's own claude/actioner-* branches, oldest first,
+# by squash. A PR that conflicts is left open and listed in the run summary.
+name: Auto-merge daily Actioner PRs
+
+on:
+  schedule:
+    - cron: "17 13 * * *"   # 13:17 UTC = 8:17 Toronto (EST), after the 6am run
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-daily
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge open daily PRs, oldest first
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          prs=$(gh pr list -R "$REPO" --state open --limit 200 \
+                --json number,headRefName,isCrossRepository \
+                --jq '[.[] | select(.isCrossRepository == false and (.headRefName | startswith("claude/actioner-")))] | sort_by(.number) | .[].number')
+          merged=(); left=()
+          for n in $prs; do
+            if gh pr merge "$n" -R "$REPO" --squash --delete-branch; then
+              merged+=("$n")
+            else
+              left+=("$n")
+            fi
+          done
+          {
+            echo "### Auto-merge daily Actioner PRs"
+            echo "Merged: ${#merged[@]} ${merged[*]:+(#${merged[*]// / #})}"
+            echo "Left open (conflict or not mergeable): ${#left[@]} ${left[*]:+(#${left[*]// / #})}"
+          } >> "$GITHUB_STEP_SUMMARY"
