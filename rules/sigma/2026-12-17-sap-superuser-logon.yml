@@ -1,0 +1,26 @@
+title: SAP Super User Logon Activity - CVE-2026-120017 Indicator
+id: e5a1b7c3-2d4f-4e9a-8b6c-f1d3a5e7c9b2
+status: experimental
+description: Detects logon events for SAP* or DDIC built-in super user accounts, the confirmed exploitation targets of CVE-2026-120017 SAML authentication bypass
+references:
+    - https://www.helpnetsecurity.com/2026/12/16/exploiting-cve-2026-120017-sap-netweaver-saml-vulnerability/
+    - https://thehackernews.com/2026/12/hackers-exploit-cvss-100-sap-netweaver.html
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1078.001
+    - attack.t1190
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4624
+        TargetUserName:
+            - 'SAP*'
+            - 'DDIC'
+    condition: selection
+falsepositives:
+    - Authorized SAP Basis administration during scheduled maintenance windows
+    - SAP system startup processes that briefly use SAP* account
+level: critical
