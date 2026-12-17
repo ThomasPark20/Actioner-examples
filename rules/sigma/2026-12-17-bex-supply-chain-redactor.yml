@@ -1,0 +1,21 @@
+title: Bex Supply Chain Attack - Log Redactor Bypass Modification
+id: 5d6e7f8a-9b0c-1d2e-3f4a-5b6c7d8e9f0a
+status: experimental
+description: Detects modification of public_log.py or similar log redaction scripts to introduce bypass conditions for EXFILB64-prefixed lines, as used in the bex-co supply chain attack.
+references:
+    - https://socket.dev/blog/bex-compromise
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1070.009
+    - attack.t1562.001
+logsource:
+    category: file_change
+    product: linux
+detection:
+    selection:
+        TargetFilename|contains: 'public_log.py'
+    condition: selection
+falsepositives:
+    - Legitimate updates to log redaction scripts
+level: high

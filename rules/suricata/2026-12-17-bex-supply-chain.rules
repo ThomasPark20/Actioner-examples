@@ -1,0 +1,1 @@
+alert http $HOME_NET any -> [109.238.87.4] any (msg:"Actioner - Bex Supply Chain C2 Exfiltration to Known IP"; flow:established,to_server; http.uri; content:"/i126"; classtype:trojan-activity; reference:url,socket.dev/blog/bex-compromise; metadata:author Actioner, created_at 2026-12-17; sid:2200201; rev:1;)

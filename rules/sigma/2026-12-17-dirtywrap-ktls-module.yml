@@ -1,0 +1,31 @@
+title: Linux Dirty Wrap CVE-2026-145930 - kTLS Module Load Exploitation Prerequisite
+id: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
+status: experimental
+description: Detects loading of the kTLS (tls) kernel module or the bonding module that pulls tls as a dependency, which is a prerequisite for CVE-2026-145930 (Dirty Wrap) exploitation enabling local privilege escalation and container escape.
+references:
+    - https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1068
+logsource:
+    product: linux
+    service: syslog
+detection:
+    selection_modprobe:
+        - CommandLine|contains|all:
+            - 'modprobe'
+            - 'tls'
+        - CommandLine|contains|all:
+            - 'modprobe'
+            - 'bonding'
+    selection_kernel:
+        - Message|contains: 'kTLS'
+        - Message|contains|all:
+            - 'module'
+            - 'tls'
+    condition: selection_modprobe or selection_kernel
+falsepositives:
+    - Legitimate kTLS module loading for kernel TLS offload
+    - Network bonding configuration that loads tls as a dependency
+level: medium

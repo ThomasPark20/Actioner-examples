@@ -1,0 +1,24 @@
+title: Bex Supply Chain Attack - EXFILB64 Log Exfiltration Marker
+id: 3b4c5d6e-7f8a-9b0c-1d2e-3f4a5b6c7d8e
+status: experimental
+description: >
+    Detects the EXFILB64 marker string in process output or CI logs, used by the bex-co/bex supply chain attack
+    to exfiltrate Base64-encoded secrets through public build logs while bypassing the log redactor.
+references:
+    - https://thehackernews.com/2026/12/bex-supply-chain-attack-dumps.html
+    - https://socket.dev/blog/bex-compromise
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1020
+    - attack.t1048
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection:
+        CommandLine|contains: 'EXFILB64::'
+    condition: selection
+falsepositives:
+    - Custom tooling using EXFILB64 as a prefix (very unlikely)
+level: critical
