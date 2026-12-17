@@ -1,0 +1,249 @@
+title: SoftwareOK DeviceSync Python RAT Execution From ProgramData
+id: 7a3c1e4b-9f2d-4a6e-8b7c-1d5e8f0a3c2b
+status: experimental
+description: >
+    Detects execution of Python or pythonw from the DeviceSync directory
+    under ProgramData, characteristic of the SoftwareOK supply-chain
+    Python RAT (VmBaseTool). The trojanized Q-Dir and DesktopOK installers
+    unpack a bundled Python 3.9 runtime to this location.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1059.006
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|contains: '\Microsoft\DeviceSync\'
+        Image|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+    selection_script:
+        CommandLine|contains:
+            - 'py_client_b2_dll.py'
+            - 'py_client_dsv2.py'
+    condition: selection_image or selection_script
+falsepositives:
+    - Legitimate software using the same directory name under ProgramData (unlikely)
+level: high
+---
+title: SoftwareOK DeviceSync RAT Registry Run Key Persistence
+id: 8b4d2f5c-0a3e-5b7f-9c8d-2e6f9a1b4d3c
+status: experimental
+description: >
+    Detects creation of the DeviceSyncUpdate_b2 registry Run value under
+    HKCU, used by the SoftwareOK supply-chain Python RAT for persistence
+    at user sign-in.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|contains: '\Software\Microsoft\Windows\CurrentVersion\Run'
+        TargetObject|endswith: '\DeviceSyncUpdate_b2'
+    condition: selection
+falsepositives:
+    - None known
+level: critical
+---
+title: SoftwareOK DeviceSync RAT Scheduled Task Persistence
+id: 9c5e3a6d-1b4f-6c8a-0d9e-3f7a0b2c5e4d
+status: experimental
+description: >
+    Detects creation of the MicrosoftEdge_dcntel scheduled task under
+    the \UPnp\ path, a masqueraded persistence mechanism used by the
+    SoftwareOK supply-chain attack to relaunch the DeviceSync Python RAT.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains|all:
+            - 'MicrosoftEdge_dcntel'
+            - '/create'
+    condition: selection_schtasks
+falsepositives:
+    - None known; the task name is specific to this threat
+level: critical
+---
+title: SoftwareOK KKKD Native Backdoor Plugin Host Execution
+id: 0d6f4b7e-2c5a-7d9b-1e0f-4a8b1c3d6f5e
+status: experimental
+description: >
+    Detects execution of KKKD.PluginHost child processes with characteristic
+    command-line arguments (--plugin-host and --pipe), used by the native
+    backdoor component of the SoftwareOK supply-chain attack for modular
+    plugin execution via named pipes.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1059.003
+    - attack.t1559
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains|all:
+            - '--plugin-host'
+            - '--pipe'
+        Image|contains: 'KKKD.PluginHost'
+    condition: selection
+falsepositives:
+    - None known; the KKKD.PluginHost process name is specific to this threat
+level: critical
+---
+title: SoftwareOK DeviceSync RAT Network Connection to Known C2
+id: 1e7a5c8f-3d6b-8e0c-2f1a-5b9c2d4e7a6f
+status: experimental
+description: >
+    Detects outbound network connections to known C2 IP addresses and ports
+    associated with the SoftwareOK supply-chain Python RAT and native
+    backdoor infrastructure.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1071.001
+    - attack.t1105
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection_python_rat_primary:
+        DestinationIp: '8.210.69.51'
+        DestinationPort:
+            - 9876
+            - 9092
+    selection_campaign_c2:
+        DestinationIp: '47.238.130.37'
+        DestinationPort: 443
+    selection_winhost:
+        DestinationIp: '8.210.203.136'
+        DestinationPort: 443
+    selection_backgroundtask:
+        DestinationIp: '47.239.64.37'
+        DestinationPort:
+            - 7006
+            - 7007
+    selection_backgroundtask2:
+        DestinationIp: '8.210.20.147'
+        DestinationPort: 443
+    condition: 1 of selection_*
+falsepositives:
+    - Legitimate traffic to these IPs is unlikely but possible if the IPs are reassigned
+level: high
+---
+title: SoftwareOK DeviceSync RAT Host Discovery Commands
+id: 2f8b6d9a-4e7c-9f1d-3a2b-6c0d3e5f8b7a
+status: experimental
+description: >
+    Detects one or more of the discovery commands (ver, whoami /groups,
+    ipconfig /all) executed by the DeviceSync Python RAT via cmd.exe,
+    where the parent process is python.exe or pythonw.exe from ProgramData.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1059.003
+    - attack.t1082
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|contains: '\ProgramData\Microsoft\DeviceSync\'
+        ParentImage|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+    selection_discovery:
+        Image|endswith: '\cmd.exe'
+        CommandLine|contains:
+            - '/c ver'
+            - 'whoami'
+            - 'ipconfig'
+    condition: selection_parent and selection_discovery
+falsepositives:
+    - Legitimate Python applications running from ProgramData that call system commands
+level: medium
+---
+title: SoftwareOK DeviceSync RAT File Drop in ProgramData
+id: 3a9c7e0b-5f8d-0a2e-4b3c-7d1e4f6a9c8b
+status: experimental
+description: >
+    Detects creation of Python RAT agent scripts or the DeviceSync
+    directory structure under ProgramData, indicating the SoftwareOK
+    supply-chain trojanized installer has unpacked its payload.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1105
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_scripts:
+        TargetFilename|endswith:
+            - '\py_client_b2_dll.py'
+            - '\py_client_dsv2.py'
+    selection_path:
+        TargetFilename|contains: '\ProgramData\Microsoft\DeviceSync\'
+        TargetFilename|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+    condition: selection_scripts or selection_path
+falsepositives:
+    - Legitimate software installing Python runtimes to this path (unlikely)
+level: high
+---
+title: SoftwareOK Native Backdoor File Drop
+id: 4b0d8f1c-6a9e-1b3f-5c4d-8e2f5a7b0d9c
+status: experimental
+description: >
+    Detects creation of the native backdoor executables (winhost.exe in
+    C:\Temp or backgroundTask.exe/backgroundTaskHost.exe in C:\Users\Public)
+    associated with the SoftwareOK supply-chain attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026-12-08
+tags:
+    - attack.t1105
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_winhost:
+        TargetFilename: 'C:\Temp\winhost.exe'
+    selection_backgroundtask:
+        TargetFilename:
+            - 'C:\Users\Public\backgroundTask.exe'
+            - 'C:\Users\Public\backgroundTaskHost.exe'
+    condition: 1 of selection_*
+falsepositives:
+    - Legitimate software named winhost.exe in C:\Temp (uncommon)
+    - Legitimate software named backgroundTask.exe in C:\Users\Public (uncommon)
+level: high

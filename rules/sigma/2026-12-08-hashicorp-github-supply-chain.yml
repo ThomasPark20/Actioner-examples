@@ -1,0 +1,126 @@
+title: Suspicious GitHub Actions Workflow on Probe Branch Pattern
+id: 7a3e1f82-d4c9-4b17-a6e0-9c8d2b5f1e34
+status: experimental
+description: >
+    Detects GitHub Actions workflow runs triggered from branches matching the
+    probe-[0-9]{4}-* naming pattern used in the HashiCorp GitHub supply chain
+    attack of December 2026, where attackers pushed malicious workflows to
+    steal CI/CD secrets.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://www.scworld.com/brief/hashicorp-bot-accounts-compromised-in-credential-theft-incident
+author: Actioner
+date: 2026/12/08
+tags:
+    - attack.t1195.002
+    - attack.t1552.001
+logsource:
+    category: application
+    product: github
+detection:
+    selection_branch:
+        action: workflow_run
+        head_branch|re: '^probe-[0-9]{4}-.*'
+    condition: selection_branch
+falsepositives:
+    - Internal automation using a similar branch naming convention
+level: high
+---
+title: GitHub Actions Workflow Modification with Secrets Serialization Pattern
+id: 2b8f4e91-c3a7-4d56-be19-7f1a0e6d3c28
+status: experimental
+description: >
+    Detects push events modifying GitHub Actions workflow files in the
+    .github/workflows/ directory, a pattern observed in the HashiCorp supply
+    chain attack where attackers pushed workflow files containing
+    toJSON(secrets) to serialize all repository secrets for exfiltration.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://www.scworld.com/brief/hashicorp-bot-accounts-compromised-in-credential-theft-incident
+author: Actioner
+date: 2026/12/08
+tags:
+    - attack.t1552.001
+    - attack.t1059.004
+logsource:
+    category: application
+    product: github
+detection:
+    selection:
+        action: push
+        file|contains: '.github/workflows/'
+    condition: selection
+falsepositives:
+    - Legitimate workflow modifications by repository maintainers
+level: medium
+---
+title: GitHub Actions Log Output with Base64 or Hex Encoded Secrets
+id: 5d2c8a73-f1e6-4b90-9d47-3e6a0c1f8b52
+status: experimental
+description: >
+    Detects GitHub Actions workflow steps that encode environment variables or
+    secrets using base64 or hex encoding before writing to logs, a technique
+    used in the HashiCorp supply chain attack to bypass GitHub secret masking.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://www.scworld.com/brief/hashicorp-bot-accounts-compromised-in-credential-theft-incident
+author: Actioner
+date: 2026/12/08
+tags:
+    - attack.t1027
+    - attack.t1552.001
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_base64:
+        CommandLine|contains|all:
+            - 'base64'
+            - 'secrets'
+    selection_hex_xxd:
+        CommandLine|contains|all:
+            - 'xxd'
+            - 'secrets'
+    selection_printf_hex:
+        CommandLine|contains|all:
+            - 'printf'
+            - '%x'
+            - 'secrets'
+    condition: 1 of selection_*
+falsepositives:
+    - Legitimate build scripts encoding configuration values
+level: medium
+---
+title: HashiCorp Supply Chain Attack Malicious Workflow File Names
+id: 1f7a3b94-e5d2-48c6-a013-8b9c4d6e2f70
+status: experimental
+description: >
+    Detects creation of GitHub Actions workflow files matching patterns used
+    in the December 2026 HashiCorp supply chain attack, including zz-probe-*,
+    zz-selfhost-*, and ci-exfil-* naming patterns. These workflow names were
+    specifically chosen by the attacker to blend in with legitimate CI
+    workflows.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://www.scworld.com/brief/hashicorp-bot-accounts-compromised-in-credential-theft-incident
+author: Actioner
+date: 2026/12/08
+tags:
+    - attack.t1195.002
+    - attack.t1059.004
+logsource:
+    category: file_event
+detection:
+    selection_probe:
+        TargetFilename|contains: '.github/workflows/'
+        TargetFilename|re: 'zz-probe-[0-9]+\.yml$'
+    selection_selfhost:
+        TargetFilename|contains: '.github/workflows/'
+        TargetFilename|re: 'zz-selfhost-[0-9]+\.yml$'
+    selection_exfil:
+        TargetFilename|contains: '.github/workflows/'
+        TargetFilename|re: 'ci-exfil-[0-9]+\.yml$'
+    condition: 1 of selection_*
+falsepositives:
+    - Unlikely; these file naming patterns are specific to this attack
+level: critical

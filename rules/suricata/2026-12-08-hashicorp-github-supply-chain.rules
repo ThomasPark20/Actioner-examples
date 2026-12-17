@@ -1,0 +1,5 @@
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - HashiCorp Supply Chain Exfil to lhr.life Tunnel"; flow:established,to_server; http.host; content:"lhr.life"; endswith; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-08; sid:2200101; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - HashiCorp Supply Chain Exfil to webhook.site"; flow:established,to_server; http.host; content:"webhook.site"; http.method; content:"POST"; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-08; sid:2200102; rev:1;)
+
+alert http $HOME_NET any -> [32.197.127.15,82.47.0.124] any (msg:"Actioner - HashiCorp Supply Chain C2 IP Contact"; flow:established,to_server; classtype:trojan-activity; reference:url,www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk; metadata:author Actioner, created_at 2026-12-08; sid:2200103; rev:1;)
