@@ -1,0 +1,38 @@
+title: NemesIIS CVE-2026-142748 Exploitation Attempt - Web Server Log
+id: 7696a7b0-10f6-4eb5-ab2b-09dbe030bf84
+status: experimental
+description: >
+    Detects HTTP requests containing Unicode typographic quotes (U+201C, U+201D)
+    and line separator (U+2028) characters in the URI path, indicative of
+    CVE-2026-142748 (NemesIIS) exploitation attempts targeting ASP.NET
+    VBCodeGenerator ExternalSource injection.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    - https://thehackernews.com/2026/12/critical-microsoft-aspnet-flaw-enables.html
+    - https://www.vulncheck.com/blog/cve-2026-142748-nemesiis
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1190
+    - attack.t1059.005
+    - cve.2026.142748
+logsource:
+    category: webserver
+    product: iis
+detection:
+    selection_unicode_quotes:
+        cs-uri-query|contains:
+            - '%e2%80%9c'
+            - '%e2%80%9d'
+            - '%e2%80%a8'
+            - '%ef%bc%82'
+    selection_uri_stem:
+        cs-uri-stem|contains:
+            - '%e2%80%9c'
+            - '%e2%80%9d'
+            - '%e2%80%a8'
+            - '%ef%bc%82'
+    condition: selection_unicode_quotes or selection_uri_stem
+falsepositives:
+    - Legitimate use of Unicode typographic quotes in URL parameters is rare but possible in internationalized applications
+level: high

@@ -1,0 +1,37 @@
+title: IIS2Bleed CVE-2026-145705 Short Filename Enumeration Probe
+id: 371a6ffc-7d88-4014-8e6b-a93be946c1cf
+status: experimental
+description: >
+    Detects 8.3 short filename enumeration (e.g., WEB~1.CON, WEB~2.CON) targeting
+    web.config on IIS, returning HTTP 404 responses. This is the reconnaissance
+    phase of CVE-2026-145705 (IIS2Bleed) exploitation where the attacker locates
+    web.config via its short name before exploiting the HTTP/2 multipart range
+    memory leak. Note: Sigma cannot express temporal correlation between the 404
+    probe and subsequent 206 partial content responses, so only the shortname
+    enumeration probe itself is detected.
+references:
+    - https://iis2bleed.com
+    - https://thehackernews.com/2026/12/iis2bleed-researchers-turn-75-rated.html
+    - https://securityaffairs.com/205069/hacking/iis2bleed-how-an-http-2-crash-in-windows-became-remote-code-execution-on-iis.html
+author: Actioner
+date: 2026/12/09
+modified: 2026/12/09
+tags:
+    - attack.t1190
+    - attack.t1212
+    - cve.2026.145705
+logsource:
+    category: webserver
+    product: iis
+detection:
+    selection_shortname_probe:
+        cs-uri-stem|contains:
+            - 'WEB~1'
+            - 'WEB~2'
+            - 'web~1'
+            - 'web~2'
+        sc-status: 404
+    condition: selection_shortname_probe
+falsepositives:
+    - Vulnerability scanners performing 8.3 short filename enumeration unrelated to IIS2Bleed
+level: medium

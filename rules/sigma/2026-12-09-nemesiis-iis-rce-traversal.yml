@@ -1,0 +1,33 @@
+title: NemesIIS CVE-2026-142748 Path Traversal and WinSxS Access via IIS
+id: 84e97625-b6d8-4db5-9345-64cf2047f4ba
+status: experimental
+description: >
+    Detects HTTP requests to IIS containing triple-dot path segments (/.../) and
+    WinSxS directory references, which are key components of the CVE-2026-142748
+    exploit chain. The attack uses legacy path handling to traverse into WinSxS
+    to reach a stock ASPX file that compiles as VB.NET.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    - https://thehackernews.com/2026/12/critical-microsoft-aspnet-flaw-enables.html
+    - https://github.com/mr-r3b00t/CVE-2026-142748
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1190
+    - attack.t1059.005
+    - cve.2026.142748
+logsource:
+    category: webserver
+    product: iis
+detection:
+    selection_traversal:
+        cs-uri-stem|contains: '...'
+    selection_winsxs:
+        cs-uri-stem|contains:
+            - 'winsxs'
+            - 'WinSxS'
+            - 'aspnet_webadmin'
+    condition: selection_traversal and selection_winsxs
+falsepositives:
+    - Vulnerability scanners probing for path traversal
+level: critical

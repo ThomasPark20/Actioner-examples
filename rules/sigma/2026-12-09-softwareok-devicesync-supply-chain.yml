@@ -1,0 +1,257 @@
+title: SoftwareOK DeviceSync RAT Python Agent Execution
+id: a3c7e1f2-8d4b-4a9e-b6c3-2f1e8d5a7b90
+status: experimental
+description: Detects execution of the DeviceSync Python RAT agent scripts (py_client_b2_dll.py or py_client_dsv2.py) from the DeviceSync staging directory under ProgramData. This indicates a compromised SoftwareOK installer has deployed the Python-based RAT.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1195.002
+    - attack.t1059.006
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_path:
+        Image|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+        Image|contains: '\DeviceSync\'
+    selection_script:
+        CommandLine|contains:
+            - 'py_client_b2_dll.py'
+            - 'py_client_dsv2.py'
+    condition: selection_path or selection_script
+falsepositives:
+    - Legitimate use of a DeviceSync-named directory with Python is unlikely but possible in custom development environments
+level: critical
+---
+title: SoftwareOK DeviceSync RAT Persistence via Registry Run Key
+id: b4d8f2a3-9e5c-4b0f-c7d4-3a2f9e6b8c01
+status: experimental
+description: Detects creation of the DeviceSyncUpdate_b2 registry Run value used by the DeviceSync RAT for persistence after a compromised SoftwareOK installer deployment.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1547.001
+    - attack.t1195.002
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|contains: '\CurrentVersion\Run\'
+        TargetObject|endswith: '\DeviceSyncUpdate_b2'
+    condition: selection
+falsepositives:
+    - None known
+level: critical
+---
+title: SoftwareOK DeviceSync RAT Persistence via Scheduled Task
+id: c5e9a3b4-0f6d-4c1a-d8e5-4b3a0f7c9d12
+status: experimental
+description: Detects creation of the scheduled task UPnp\MicrosoftEdge_dcntel used by the DeviceSync RAT for persistence. This masquerades as a Microsoft Edge telemetry task.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1053.005
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains|all:
+            - 'UPnp'
+            - 'MicrosoftEdge_dcntel'
+    condition: selection_schtasks
+falsepositives:
+    - None known
+level: critical
+---
+title: SoftwareOK KKKD Native Backdoor Plugin Host Execution
+id: d6fab4c5-1a7e-4d2b-e9f6-5c4b1a8d0e23
+status: experimental
+description: Detects execution of KKKD.PluginHost processes with characteristic command-line arguments (--plugin-host, --pipe) used by the native backdoor component of the SoftwareOK supply chain attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1559
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_name:
+        Image|contains: 'KKKD.PluginHost'
+    selection_args:
+        CommandLine|contains|all:
+            - '--plugin-host'
+            - '--pipe'
+    condition: selection_name or selection_args
+falsepositives:
+    - None known
+level: critical
+---
+title: SoftwareOK Native Backdoor File Execution from Known Paths
+id: e7abc5d6-2b8f-4e3c-fa07-6d5c2b9e1f34
+status: experimental
+description: Detects execution of the native backdoor binaries (winhost.exe, backgroundTask.exe, backgroundTaskHost.exe) from the specific file paths used in the SoftwareOK supply chain attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1036
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_winhost:
+        Image: 'C:\Temp\winhost.exe'
+    selection_backgroundtask:
+        Image|endswith:
+            - '\backgroundTask.exe'
+            - '\backgroundTaskHost.exe'
+        Image|startswith: 'C:\Users\Public\'
+    condition: selection_winhost or selection_backgroundtask
+falsepositives:
+    - Legitimate software using identical paths and binary names is very unlikely
+level: high
+---
+title: SoftwareOK DeviceSync Staging Infrastructure DNS Query
+id: f8bcd6e7-3c9a-4f4d-ab18-7e6d3c0f2a45
+status: experimental
+description: Detects DNS queries or process connections to the known DeviceSync staging domains (c1a2.top, cloudfronts.top) used for downloading the RAT components.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1105
+    - attack.t1195.002
+logsource:
+    category: dns_query
+    product: windows
+detection:
+    selection:
+        QueryName|endswith:
+            - '.c1a2.top'
+            - 'c1a2.top'
+            - '.cloudfronts.top'
+            - 'cloudfronts.top'
+    condition: selection
+falsepositives:
+    - None known
+level: critical
+---
+title: SoftwareOK DeviceSync RAT C2 Network Connection
+id: a9cde7f8-4d0b-4a5e-bc29-8f7e4d1a3b56
+status: experimental
+description: Detects network connections to known DeviceSync RAT command-and-control IP addresses used in the SoftwareOK supply chain attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1071.001
+    - attack.t1195.002
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection_python_c2:
+        DestinationIp: '8.210.69.51'
+        DestinationPort:
+            - 9876
+            - 9092
+    selection_campaign_c2:
+        DestinationIp: '47.238.130.37'
+        DestinationPort: 443
+    selection_winhost_c2:
+        DestinationIp: '8.210.203.136'
+        DestinationPort: 443
+    selection_backgroundtask_c2_1:
+        DestinationIp: '47.239.64.37'
+        DestinationPort:
+            - 7006
+            - 7007
+    selection_backgroundtask_c2_2:
+        DestinationIp: '8.210.20.147'
+        DestinationPort: 443
+    condition: selection_python_c2 or selection_campaign_c2 or selection_winhost_c2 or selection_backgroundtask_c2_1 or selection_backgroundtask_c2_2
+falsepositives:
+    - Legitimate traffic to these specific IP and port combinations is theoretically possible but very unlikely
+level: critical
+---
+title: SoftwareOK DeviceSync Associated Infrastructure Connection (Medium Confidence)
+id: c2f1a8b3-6e9d-4c7a-ab12-5d3e8f0a9b78
+status: experimental
+description: Detects network connections to Alibaba Cloud IPs associated with the DeviceSync RAT infrastructure but without specific port constraints. These cloud-hosted IPs may be reassigned, so this rule is medium confidence and should be correlated with other DeviceSync indicators before actioning.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1071.001
+    - attack.t1195.002
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection_infra:
+        DestinationIp:
+            - '47.238.75.255'
+            - '47.238.204.139'
+    condition: selection_infra
+falsepositives:
+    - These are Alibaba Cloud IPs that may be reassigned to legitimate services over time. Validate current IP ownership before blocking. Correlate with other DeviceSync indicators for higher confidence.
+level: medium
+---
+title: SoftwareOK DeviceSync AI/ML Software Discovery
+id: ba0ef8a9-5e1c-4b6f-cd3a-9a8f5e2b4c67
+status: experimental
+description: Detects the DeviceSync RAT scanning for AI/ML Python packages (ollama, vllm, langchain, llama_index, mlflow) in site-packages directories, indicating post-compromise reconnaissance for AI development environments.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/09
+tags:
+    - attack.t1518
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|contains: '\DeviceSync\'
+        ParentImage|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+    selection_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+    selection_packages:
+        CommandLine|contains:
+            - 'site-packages'
+    selection_ai_terms:
+        CommandLine|contains:
+            - 'ollama'
+            - 'vllm'
+            - 'langchain'
+            - 'llama_index'
+            - 'mlflow'
+    condition: selection_parent and selection_child and selection_packages and selection_ai_terms
+falsepositives:
+    - Legitimate Python development tools scanning site-packages from a DeviceSync path is extremely unlikely
+level: high
