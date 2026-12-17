@@ -1,0 +1,132 @@
+# Emperador / SystemKiller BYOVD - Sigma Detection Rules
+# Generated: 2026-12-11
+# Reference: https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
+
+title: SystemKiller BYOVD - KSLDriver.sys Vulnerable Driver Load
+id: 8a3f1c2d-4e5b-6a7c-9d0e-1f2a3b4c5d6e
+status: experimental
+description: Detects the loading of the vulnerable Microsoft-signed KSLDriver.sys driver abused by SystemKiller BYOVD tool used by Emperador ransomware group
+references:
+    - https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
+    - https://intel.threadlinqs.com/threat/TL-2026-7777
+author: CTI Analysis
+date: 2026-12-11
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - attack.t1543.003
+logsource:
+    category: driver_load
+    product: windows
+detection:
+    selection_hash:
+        Hashes|contains:
+            - 'd5764d24e78914ab2a9db6b24e323342d0b37998f43add1a9e49b00992b0d645'
+    selection_name:
+        ImageLoaded|endswith: '\KSLDriver.sys'
+    condition: selection_hash or selection_name
+falsepositives:
+    - Legitimate use of the KSLDriver.sys driver in older Windows Defender installations
+level: high
+---
+title: SystemKiller Service Installation
+id: 9b4f2d3e-5f6c-7b8d-0e1f-2a3b4c5d6e7f
+status: experimental
+description: Detects the creation of the SystemKiller service used by the Emperador ransomware group to load a vulnerable kernel driver for security tool termination
+references:
+    - https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
+    - https://intel.threadlinqs.com/threat/TL-2026-7777
+author: CTI Analysis
+date: 2026-12-11
+tags:
+    - attack.defense_evasion
+    - attack.t1543.003
+    - attack.t1562.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_sc:
+        Image|endswith:
+            - '\sc.exe'
+        CommandLine|contains|all:
+            - 'create'
+            - 'SystemKiller'
+    selection_service_name:
+        CommandLine|contains|all:
+            - 'create'
+            - 'type='
+            - 'kernel'
+            - 'KSLDriver'
+    condition: selection_sc or selection_service_name
+falsepositives:
+    - Unlikely in production environments
+level: high
+---
+title: SystemKiller Tool Execution Indicators
+id: 0c5a3e4f-6a7d-8c9e-1f2a-3b4c5d6e7f8a
+status: experimental
+description: Detects execution of the SystemKiller BYOVD tool based on known executable names and command-line arguments used by the Emperador ransomware group
+references:
+    - https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
+    - https://intel.threadlinqs.com/threat/TL-2026-7777
+author: CTI Analysis
+date: 2026-12-11
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_specific_names:
+        Image|endswith:
+            - '\systemkiller.exe'
+            - '\sk_write_probe.exe'
+            - '\ekd.exe'
+    selection_generic_names:
+        Image|endswith:
+            - '\sk.exe'
+            - '\sk1.exe'
+            - '\k1.exe'
+    selection_args:
+        CommandLine|contains:
+            - '--kill-svc'
+            - '--mode'
+    condition: selection_specific_names or (selection_generic_names and selection_args) or selection_args
+falsepositives:
+    - Legitimate software with matching filenames is unlikely but possible for generic names like sk.exe
+level: medium
+---
+title: Emperador Ransomware Persistence Indicators
+id: 1d6b4f5a-7b8e-9d0f-2a3b-4c5d6e7f8a9b
+status: experimental
+description: Detects persistence mechanisms used by the Emperador ransomware group including the WindowsUpdate run key and WUCache scheduled task
+references:
+    - https://intel.threadlinqs.com/threat/TL-2026-7777
+    - https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
+author: CTI Analysis
+date: 2026-12-11
+tags:
+    - attack.persistence
+    - attack.t1547.001
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains|all:
+            - '/create'
+            - 'WUCache'
+    selection_reg:
+        Image|endswith: '\reg.exe'
+        CommandLine|contains|all:
+            - 'add'
+            - 'WindowsUpdate'
+            - 'CurrentVersion\Run'
+    condition: selection_schtasks or selection_reg
+falsepositives:
+    - Legitimate Windows Update components using similar naming
+level: medium

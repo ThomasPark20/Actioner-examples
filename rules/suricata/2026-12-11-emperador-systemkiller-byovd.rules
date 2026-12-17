@@ -1,0 +1,10 @@
+# Emperador / SystemKiller BYOVD - Suricata Detection Rules
+# Generated: 2026-12-11
+# Reference: https://cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/
+# Note: Rules contain raw (non-defanged) IOC values for direct deployment.
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"EMPERADOR Ransomware Tor C2 Communication - Onion Domain in TLS SNI"; flow:established,to_server; tls.sni; content:"emprdr4p7iwlhpky33tswt3k2qdeljyjcdpoysabudmmrz4z32laexad"; nocase; reference:url,cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/; classtype:trojan-activity; sid:2200001; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"EMPERADOR Ransomware Tor C2 Communication - Onion Domain in HTTP Host"; flow:established,to_server; http.host; content:"emprdr4p7iwlhpky33tswt3k2qdeljyjcdpoysabudmmrz4z32laexad"; reference:url,cyberscoop.com/systemkiller-byovd-tool-emperador-ransomware-symantec/; classtype:trojan-activity; sid:2200002; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"EMPERADOR Ransomware DNS Lookup for Onion Domain"; dns.query; content:"emprdr4p7iwlhpky33tswt3k2qdeljyjcdpoysabudmmrz4z32laexad"; nocase; reference:url,intel.threadlinqs.com/threat/TL-2026-7777; classtype:trojan-activity; sid:2200003; rev:1;)

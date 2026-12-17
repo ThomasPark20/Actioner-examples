@@ -1,0 +1,7 @@
+alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - PEATWIRE Hardcoded Key xSnffF4OXMGl in HTTP Traffic"; flow:established; content:"xSnffF4OXMGl"; nocase; classtype:trojan-activity; sid:2100001; rev:2;)
+
+alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - PEATWIRE Hardcoded Key j3xb7CTvPXAB in HTTP Traffic"; flow:established; content:"j3xb7CTvPXAB"; nocase; classtype:trojan-activity; sid:2100002; rev:2;)
+
+alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - Suspicious Sec-Fetch-VpnAuth Header to NetScaler"; flow:established,to_server; content:"Sec-Fetch-VpnAuth"; nocase; classtype:trojan-activity; sid:2100003; rev:1;)
+
+alert tcp any any -> any $HTTP_PORTS (msg:"PLUME CASTLE - WINDHILL C2 URI logon/themes tmindex"; flow:established,to_server; content:"/logon/themes/"; nocase; content:"tmindex.html"; distance:0; nocase; classtype:trojan-activity; sid:2100004; rev:1;)
