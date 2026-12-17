@@ -1,0 +1,32 @@
+title: Redis CI/CD Supply Chain - Malicious GitHub Actions Workflow Injection
+id: 9f1a3b56-e2d4-4c87-a0f1-b8c5d7e94a32
+status: experimental
+description: Detects GitHub Actions workflow modifications in Redis-related repositories that attempt to exfiltrate CI/CD secrets, consistent with the December 2026 Redis supply chain compromise.
+references:
+    - https://www.aikido.dev/blog/redis-github-accounts-compromised
+    - https://cyberpress.org/redis-github-accounts/
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1195.002
+    - attack.t1552.001
+logsource:
+    product: github
+    service: audit
+detection:
+    selection_workflow_push:
+        action: 'workflows.created_workflow_run'
+    selection_repo:
+        repo|contains:
+            - 'RediSearch'
+            - 'RedisJSON'
+            - 'RedisTimeSeries'
+            - 'redis-stack'
+    selection_secrets:
+        workflow_run.head_branch|contains:
+            - 'env'
+            - 'secret'
+    condition: selection_workflow_push and (selection_repo or selection_secrets)
+falsepositives:
+    - Legitimate CI workflow updates to Redis repositories
+level: high

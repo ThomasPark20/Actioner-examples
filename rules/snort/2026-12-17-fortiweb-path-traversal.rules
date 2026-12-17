@@ -1,0 +1,1 @@
+alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - FortiWeb CVE-2026-142383 Path Traversal via CGIINFO Header"; flow:established,to_server; content:"CGIINFO"; http_header; fast_pattern; content:".."; http_header; classtype:web-application-attack; reference:url,labs.watchtowr.com/fortiweb-cve-2026-142383; reference:cve,2026-142383; sid:2100102; rev:1;)

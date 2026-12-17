@@ -1,0 +1,34 @@
+title: Barracuda ESG CVE-2026-151754 Post-Exploitation Log Wiping
+id: 2d7c4e18-a3f5-49b6-8e1d-c9a0b5f72d63
+status: experimental
+description: Detects command patterns consistent with CVE-2026-151754 Barracuda ESG post-exploitation, including log entry removal and persistent file installation by the appliance web service.
+references:
+    - https://trust.barracuda.com/security/cve-2026-151754
+    - https://labs.cloudsecurityalliance.org/research/csa-research-note-barracuda-esg-cve-2026-151754-log-injectio/
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1070.002
+    - attack.t1059.004
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_log_wipe:
+        CommandLine|contains:
+            - 'sed -i'
+            - '/var/log/barracuda'
+            - 'mail.log'
+    selection_web_child:
+        ParentImage|contains:
+            - 'httpd'
+            - 'nginx'
+            - 'lighttpd'
+        Image|endswith:
+            - '/sh'
+            - '/bash'
+            - '/perl'
+    condition: selection_log_wipe or selection_web_child
+falsepositives:
+    - Barracuda ESG legitimate maintenance scripts
+level: high

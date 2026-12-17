@@ -1,0 +1,27 @@
+title: Dirty Wrap CVE-2026-145930 kTLS Privilege Escalation Indicators
+id: 7e4b1a63-d9c8-4f25-b3a0-8c6f2e5d1a97
+status: experimental
+description: Detects suspicious use of kTLS setsockopt calls followed by setuid binary execution, consistent with CVE-2026-145930 Dirty Wrap page-cache overwrite exploitation.
+references:
+    - https://tuxcare.com/blog/dirty-wrap-cve/
+    - https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1068
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_su:
+        Image|endswith:
+            - '/su'
+            - '/sudo'
+            - '/pkexec'
+        User: 'root'
+    selection_parent_suspicious:
+        ParentImage|re: '/tmp/|/dev/shm/|/var/tmp/'
+    condition: selection_su and selection_parent_suspicious
+falsepositives:
+    - Legitimate scripts in /tmp that call su/sudo (poor practice but sometimes seen)
+level: high

@@ -1,0 +1,28 @@
+title: FortiWeb CVE-2026-142383 Rogue Admin Account Creation
+id: 5a2f9d84-b1c3-47e6-8f0a-d6e3c9a7b521
+status: experimental
+description: Detects creation of admin accounts with naming patterns associated with CVE-2026-142383 FortiWeb exploitation (atlas_poc_, test_admin, wafadmin, sys_admin variants).
+references:
+    - https://labs.watchtowr.com/fortiweb-cve-2026-142383
+    - https://censys.com/fortiweb-cve-2026-142383
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1136.001
+    - attack.t1078.001
+logsource:
+    category: webserver
+    product: fortinet
+detection:
+    selection_event:
+        action: 'admin-login'
+    selection_rogue_names:
+        user|contains:
+            - 'atlas_poc_'
+            - 'test_admin'
+            - 'wafadmin'
+            - 'sys_admin'
+    condition: selection_event and selection_rogue_names
+falsepositives:
+    - Legitimate admin accounts with matching naming patterns
+level: critical

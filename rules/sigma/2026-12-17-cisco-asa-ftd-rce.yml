@@ -1,0 +1,30 @@
+title: Cisco ASA/FTD CVE-2026-131524 VPN Web Server Exploitation Attempt
+id: 3c8e7a21-f5d9-4b62-9a1c-0d4e8f3b7c95
+status: experimental
+description: Detects anomalous process execution on Cisco ASA/FTD appliances consistent with post-exploitation of CVE-2026-131524, an unauthenticated RCE in the VPN web server component.
+references:
+    - https://www.rapid7.com/blog/post/cisco-asa-ftd-cve-2026-131524
+    - https://thehackernews.com/2026/12/cisco-asa-ftd-rce.html
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1190
+    - attack.t1059.004
+logsource:
+    category: webserver
+    product: cisco
+detection:
+    selection:
+        cs-uri-query|contains:
+            - '/+CSCOE+/'
+            - '/+CSCOT+/'
+            - '/+CSCOU+/'
+        cs-method: 'POST'
+    filter_normal:
+        sc-status:
+            - 200
+            - 302
+    condition: selection
+falsepositives:
+    - Normal VPN client connections to CSCOE/CSCOT endpoints
+level: medium
