@@ -1,0 +1,31 @@
+title: MopsStealer Defender Exclusion via Hidden PowerShell
+id: a3c7e1f2-9b4d-4e6a-8f1c-2d5e7a9b3c4f
+status: experimental
+description: Detects hidden PowerShell adding Defender exclusion paths used by MopsStealer, followed by gpupdate force.
+references:
+    - https://air.security/blog-posts/trojanpony
+    - https://hackread.com/trojanpony-notepad-updater-mopsstealer/
+author: Actioner Research
+date: 2026-12-01
+tags:
+    - attack.t1562.001
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_ps:
+        Image|endswith: '\powershell.exe'
+        CommandLine|contains|all:
+            - '-WindowStyle'
+            - 'Hidden'
+            - 'Add-MpPreference'
+            - '-ExclusionPath'
+        CommandLine|contains:
+            - 'ProgramData'
+            - '$env:TEMP'
+    condition: selection_ps
+falsepositives:
+    - Legitimate software installers adding Defender exclusions with hidden windows
+level: medium
+# audit: Behavioral supplement. Covers the PowerShell exclusion pattern observed in the TrojanPony loader chain but could match other malware families abusing the same Defender exclusion technique.

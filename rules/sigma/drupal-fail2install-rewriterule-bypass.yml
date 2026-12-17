@@ -1,0 +1,23 @@
+title: Drupal Fail2Install - Apache RewriteRule Bypass via PATH_INFO
+id: f766569d-548e-472c-ae91-9445fefbd638
+status: experimental
+description: Detects HTTP requests containing .php/core/ pattern in the URI, indicating an attempt to bypass Apache RewriteRule restrictions to execute attacker-planted PHP files via PATH_INFO manipulation as part of CVE-2026-132165 exploitation chain.
+references:
+    - https://www.slcyber.io/research/fail2install-system-limits-pre-auth-rce-drupal
+    - https://www.drupal.org/sa-core-2026-017
+author: Actioner Research
+date: 2026-12-01
+tags:
+    - attack.t1190
+    - attack.t1059.004
+    - cve.2026.132165
+logsource:
+    category: webserver
+    service: access
+detection:
+    selection:
+        cs-uri-stem|contains: '.php/core/'
+    condition: selection
+falsepositives:
+    - Unusual but legitimate Drupal routing through PATH_INFO
+level: high

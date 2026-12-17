@@ -1,0 +1,22 @@
+title: MopsStealer RuntimeBroker.exe Drop in ProgramData
+id: c5e9a3b4-1d6f-4a8c-0b3e-4f7a9c2d5e6b
+status: experimental
+description: Detects creation of RuntimeBroker.exe in the ProgramData path used by MopsStealer, distinct from the legitimate System32 location.
+references:
+    - https://air.security/blog-posts/trojanpony
+    - https://hackread.com/trojanpony-notepad-updater-mopsstealer/
+author: Actioner Research
+date: 2026-12-01
+tags:
+    - attack.t1036.005
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|contains: 'C:\ProgramData\Windows\Microsoft\RuntimeBroker.exe'
+    condition: selection
+falsepositives:
+    - None known
+level: critical
+# audit: The legitimate RuntimeBroker.exe resides in System32. This path is unique to MopsStealer and should never appear in normal operations.
