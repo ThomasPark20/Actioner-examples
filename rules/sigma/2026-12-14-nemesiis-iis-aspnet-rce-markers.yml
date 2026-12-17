@@ -1,0 +1,30 @@
+title: NemesIIS - Status Marker Strings in File or Command Activity
+id: 9c5f1e3a-6b2d-47f8-8a4e-0d1c3b7f9e5a
+status: experimental
+description: >
+    Detects NemesIIS-specific status marker strings (e.g. NEMESIIS-END, NEMESIIS-DL:OK) written
+    to files or appearing in command-line arguments, indicating active exploitation or post-exploit activity.
+references:
+    - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+    - https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
+author: Actioner
+date: 2026-12-14
+tags:
+    - attack.t1059.003
+    - attack.t1105
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        CommandLine|contains:
+            - 'NEMESIIS-END'
+            - 'NEMESIIS-DL:OK'
+            - 'NEMESIIS-RUN:OK'
+            - 'NEMESIIS-DL:FAIL'
+            - 'NemesIISEND-9c1f'
+            - 'ENDNMSS'
+    condition: selection
+falsepositives:
+    - Unlikely; these are unique threat-actor-specific strings
+level: critical
