@@ -1,0 +1,11 @@
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to SoftwareOK C2 Domain c1a2.top"; flow:to_server; dns.query; content:"c1a2.top"; nocase; endswith; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created_at 2026-12-03; sid:2200001; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to SoftwareOK C2 Domain cloudfronts.top"; flow:to_server; dns.query; content:"cloudfronts.top"; nocase; endswith; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created_at 2026-12-03; sid:2200002; rev:1;)
+
+alert tcp $HOME_NET any -> 8.210.69.51 any (msg:"Actioner - SoftwareOK Python RAT C2 Connection to 8.210.69.51"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created_at 2026-12-03; sid:2200003; rev:1;)
+
+alert tcp $HOME_NET any -> 47.238.130.37 443 (msg:"Actioner - SoftwareOK Campaign C2 Connection to 47.238.130.37"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created_at 2026-12-03; sid:2200004; rev:1;)
+
+alert tcp $HOME_NET any -> 8.210.203.136 443 (msg:"Actioner - SoftwareOK Native Backdoor C2 to 8.210.203.136"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created_at 2026-12-03; sid:2200005; rev:1;)
+
+alert tcp $HOME_NET any -> [47.239.64.37,8.210.20.147] any (msg:"Actioner - SoftwareOK Native Backdoor C2 to backgroundTask.exe Infrastructure"; flow:established,to_server; classtype:trojan-activity; reference:url,microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/; metadata:author Actioner, created_at 2026-12-03; sid:2200006; rev:1;)
