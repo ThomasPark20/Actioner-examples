@@ -1,0 +1,32 @@
+title: VMware vCenter SAML Signing Key Extraction via vmdir (CVE-2026-123903)
+id: 9c5a3b04-f6e1-4d7c-0a8f-4b3c2e1d5f9a
+status: experimental
+description: >
+    Detects access to vCenter SSO SAML signing key files or related
+    directory objects, consistent with post-exploitation of CVE-2026-123903
+    where attackers extract the STS token-signing private key for
+    Golden SAML attacks.
+references:
+    - https://www.securityweek.com/critical-vmware-vcenter-flaw-exploited-in-ai-assisted-attack/
+    - https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1606.002
+    - attack.t1552.004
+logsource:
+    product: linux
+    service: syslog
+detection:
+    selection_file_access:
+        - SyslogMessage|contains|all:
+            - 'vsphere.local'
+            - 'STSSigningCert'
+        - SyslogMessage|contains|all:
+            - 'vsphere.local'
+            - 'TrustedCertChain'
+    condition: selection_file_access
+falsepositives:
+    - Legitimate vCenter certificate rotation operations
+    - Backup tools accessing certificate data
+level: critical

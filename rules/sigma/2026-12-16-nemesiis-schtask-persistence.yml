@@ -1,0 +1,31 @@
+title: NemesIIS Autohunt - Suspicious Scheduled Task Persistence
+id: fb68060d-a76f-4312-9e57-ff56af4365ac
+status: experimental
+description: >
+    Detects creation of scheduled tasks with names associated with the NemesIIS
+    Autohunt worm persistence mechanism, including WinDefUpd, WinHostUpdate,
+    and variants designed to masquerade as legitimate Windows services.
+references:
+    - https://labs.beazley.security/advisories/BSL-A1259
+    - https://securityaffairs.com/205607/hacking/eset-identified-a-self-spreading-worm-that-exploits-the-nemesiis-vulnerability.html
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1053.005
+    - attack.t1036.004
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+    selection_taskname:
+        CommandLine|contains:
+            - 'WinDefUpd'
+            - 'WinDefUpdBoot'
+            - 'WinHostUpdate'
+            - 'WinHostBoot'
+    condition: selection_schtasks and selection_taskname
+falsepositives:
+    - None expected; these are known malicious task names
+level: critical

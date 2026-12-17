@@ -1,0 +1,27 @@
+title: NemesIIS Autohunt - Masquerading Binary sihosts.exe
+id: 2d73a472-86df-4472-8309-9ddd6749bb2f
+status: experimental
+description: >
+    Detects execution of sihosts.exe, the NemesIIS Autohunt worm binary that
+    masquerades as the legitimate Windows Shell Infrastructure Host (sihost.exe,
+    no trailing 's'). The legitimate binary is sihost.exe in System32; the
+    malicious variant adds an 's' and runs from non-standard locations.
+references:
+    - https://brandefense.io/security-news/nemesiis-autohunt-iis-worm/
+    - https://securityaffairs.com/205607/hacking/eset-identified-a-self-spreading-worm-that-exploits-the-nemesiis-vulnerability.html
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1036.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|endswith: '\sihosts.exe'
+    filter_legit:
+        Image|startswith: 'C:\Windows\System32'
+    condition: selection and not filter_legit
+falsepositives:
+    - Legitimate software with the exact filename sihosts.exe (highly unlikely)
+level: critical

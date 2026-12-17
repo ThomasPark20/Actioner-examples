@@ -1,0 +1,28 @@
+title: NemesIIS Worm Loader File Creation
+id: b2e8d4c6-1f7a-4e3b-9d5c-8a0f6b2e1c9d
+status: experimental
+description: Detects creation of files matching known NemesIIS worm loader filenames in system directories, spawned from w3wp.exe or its children.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    - https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1105
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|endswith:
+            - '\iis.exe'
+            - '\iisadmin.exe.exe'
+            - '\iisadmin.exe'
+            - '\dll.exe'
+        TargetFilename|contains:
+            - '\Windows\Temp\'
+            - '\Windows\SystemTemp\'
+    condition: selection
+falsepositives:
+    - Unlikely in production IIS environments
+level: critical

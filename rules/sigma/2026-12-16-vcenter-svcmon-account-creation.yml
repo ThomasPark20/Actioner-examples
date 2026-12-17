@@ -1,0 +1,27 @@
+title: VMware vCenter Rogue Account Creation - svcmon (CVE-2026-123903)
+id: 8b4f2a93-e5d0-4c6b-9f7e-3a2b1d0c4e8f
+status: experimental
+description: >
+    Detects creation of the rogue account 'svcmon' (Service Monitor) in
+    VMware vCenter SSO/vmdir directory, as observed in active exploitation
+    of CVE-2026-123903. The account is created via LDAP add operations
+    logged by vmdird.
+references:
+    - https://www.securityweek.com/critical-vmware-vcenter-flaw-exploited-in-ai-assisted-attack/
+    - https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1136.002
+logsource:
+    product: linux
+    service: syslog
+detection:
+    selection:
+        SyslogMessage|contains|all:
+            - 'vmdird'
+            - 'cn=svcmon'
+    condition: selection
+falsepositives:
+    - Legitimate account named svcmon created by IT administrators
+level: high

@@ -1,0 +1,37 @@
+title: NemesIIS - IIS Worker Process Spawns Shell or Interpreter
+id: 0b8c8696-b354-4a3a-bed6-8104e05fb4f4
+status: experimental
+description: >
+    Detects IIS worker process (w3wp.exe) spawning command interpreters or
+    notepad.exe, consistent with CVE-2026-142748 exploitation where the
+    compromised IIS process launches child processes for post-exploitation.
+references:
+    - https://thehackernews.com/2026/12/self-spreading-worm-exploits-critical.html
+    - https://arcticwolf.com/resources/blog/nemesiis-cve-2026-142748-unauthenticated-remote-code-execution-in-asp-net-on-net-framework-exploited/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1190
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\w3wp.exe'
+    selection_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\notepad.exe'
+            - '\certutil.exe'
+            - '\bitsadmin.exe'
+            - '\mshta.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+    condition: selection_parent and selection_child
+falsepositives:
+    - Legitimate CGI or server-side scripts that invoke command-line tools
+    - Application health monitoring via IIS
+level: high

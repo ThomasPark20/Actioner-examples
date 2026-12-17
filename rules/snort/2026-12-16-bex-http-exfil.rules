@@ -1,0 +1,1 @@
+alert tcp $HOME_NET any -> 109.238.87.4 46001 (msg:"Actioner - Bex Supply Chain HTTP POST Exfiltration to 109.238.87.4:46001"; flow:established,to_server; content:"POST"; depth:4; content:"/i126"; content:"X-I126-Tag"; fast_pattern; classtype:trojan-activity; reference:url,www.stepsecurity.io/blog/bex-co-bex-compromise; sid:2100101; rev:1;)

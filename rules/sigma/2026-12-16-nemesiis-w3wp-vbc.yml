@@ -1,0 +1,24 @@
+title: NemesIIS Exploitation - w3wp.exe Spawning VB Compiler
+id: 7a1c3e8f-4b2d-4f9a-8e6c-1d5a0b3f7e2c
+status: experimental
+description: Detects w3wp.exe (IIS worker process) spawning vbc.exe, indicating ASP.NET runtime compilation abuse consistent with CVE-2026-142748 (NemesIIS) exploitation.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+    - https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
+    - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1190
+    - attack.t1059
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\w3wp.exe'
+        Image|endswith: '\vbc.exe'
+    condition: selection
+falsepositives:
+    - Legitimate first-time ASP.NET page compilation on development servers
+level: high

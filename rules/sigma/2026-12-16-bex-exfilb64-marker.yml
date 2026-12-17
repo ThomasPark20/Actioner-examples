@@ -1,0 +1,24 @@
+title: Bex Supply Chain - EXFILB64 Log Marker in CI Output
+id: 2b8d4f6a-1c3e-4a7b-9d5f-8e0a2c4b6d8e
+status: experimental
+description: >
+    Detects the distinctive EXFILB64 log marker used in the bex-co/bex
+    supply chain attack to exfiltrate base64-encoded secrets through
+    public GitHub Actions build logs.
+references:
+    - https://www.stepsecurity.io/blog/bex-co-bex-compromise
+    - https://thehackernews.com/2026/12/bex-supply-chain-attack-dumps.html
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1020
+    - attack.t1567
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-body|contains: 'EXFILB64::'
+    condition: selection
+falsepositives:
+    - Custom application log output using the same prefix is extremely unlikely
+level: critical

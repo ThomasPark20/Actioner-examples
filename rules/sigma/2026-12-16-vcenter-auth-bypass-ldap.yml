@@ -1,0 +1,29 @@
+title: VMware vCenter vmdir LDAP SASL SRP Bind Attempt (CVE-2026-123903)
+id: 7a3e1f82-d4c9-4b5a-8e6d-2f1a0c9b3d7e
+status: experimental
+description: >
+    Detects LDAP SASL SRP bind attempts logged by vmdir on the vCenter
+    Server Appliance (VCSA). CVE-2026-123903 exploits the SRP mechanism
+    to bypass authentication; legitimate SRP binds are uncommon and
+    warrant investigation.
+references:
+    - https://www.rapid7.com/blog/post/etr-cve-2026-123903-critical-vmware-directory-service-authentication-bypass-affects-vcenter/
+    - https://www.securityweek.com/critical-vmware-vcenter-flaw-exploited-in-ai-assisted-attack/
+    - https://www.deepwatch.com/labs/ca-26-053-critical-vmware-vcenter-authentication-bypass-cve-2026-123903/
+author: Actioner
+date: 2026/12/16
+tags:
+    - attack.t1190
+logsource:
+    product: linux
+    service: syslog
+detection:
+    selection:
+        SyslogMessage|contains|all:
+            - 'vmdird'
+            - 'SASL'
+            - 'SRP'
+    condition: selection
+falsepositives:
+    - Legitimate SASL SRP authentication if explicitly configured
+level: medium
