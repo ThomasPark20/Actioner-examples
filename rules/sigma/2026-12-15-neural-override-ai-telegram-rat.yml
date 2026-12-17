@@ -1,0 +1,89 @@
+title: Neural Override RAT SystemHelper Registry Persistence
+id: b3a7e1f4-9c2d-4e8b-a615-7d0f3c8e2b9a
+status: experimental
+description: >
+    Detects the Neural Override RAT installing persistence via a registry Run key
+    for its SystemHelper component, consistent with observed builds v3 through v9.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+    - https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel
+author: Actioner
+date: 2026/12/15
+tags:
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|endswith: '\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\SystemHelper'
+        Details|endswith:
+            - 'SystemHelper.py'
+            - 'SystemHelper.exe'
+    condition: selection
+falsepositives:
+    - Legitimate software named SystemHelper using a registry Run key
+level: high
+---
+title: Python-Spawned PowerShell Disabling Defender Real-Time Monitoring
+id: c4d8f2a5-0b3e-4f9c-b726-8e1a4d9f3c0b
+status: experimental
+description: >
+    Detects Python spawning PowerShell to disable Windows Defender real-time monitoring
+    via Set-MpPreference -DisableRealtimeMonitoring $true. This behavioral pattern is
+    consistent with the Neural Override RAT bypass_av() function but is not artifact-specific;
+    it matches any Python process chain that disables Defender real-time monitoring only.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+author: Actioner
+date: 2026/12/15
+tags:
+    - attack.t1562.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+    selection_cmd:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+        CommandLine|contains|all:
+            - 'Set-MpPreference'
+            - '-DisableRealtimeMonitoring'
+            - '$true'
+    condition: selection_parent and selection_cmd
+falsepositives:
+    - Administrators legitimately disabling Defender via Python automation scripts
+level: medium
+---
+title: Neural Override RAT SystemHelper Scheduled Task Creation
+id: d5e9a3b6-1c4f-4a0d-c837-9f2b5e0a4d1c
+status: experimental
+description: >
+    Detects the Neural Override RAT creating scheduled tasks named SystemHelper
+    or SystemHelperPeriodic for persistence, matching the install_persistence() function.
+references:
+    - https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+author: Actioner
+date: 2026/12/15
+tags:
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains:
+            - 'SystemHelper'
+            - 'SystemHelperPeriodic'
+    selection_create:
+        CommandLine|contains: '/create'
+    condition: selection and selection_create
+falsepositives:
+    - Legitimate software using SystemHelper as a scheduled task name
+level: high

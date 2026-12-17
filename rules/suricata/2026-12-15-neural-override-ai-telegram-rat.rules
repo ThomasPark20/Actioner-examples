@@ -1,0 +1,10 @@
+# Neural Override RAT - Suricata Detection Rules
+# Generated: 2026-12-15 | Author: Actioner
+# Reference: https://unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/
+# Prerequisite: All rules require TLS-terminating inspection (both Telegram and OpenRouter use HTTPS)
+
+# Hunting-tier: fires on ALL OpenRouter API traffic, not artifact-specific to Neural Override
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - OpenRouter LLM API Chat Completions (Hunting)"; flow:established,to_server; http.uri; content:"/api/v1/chat/completions"; fast_pattern; http.host; content:"openrouter.ai"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-15; sid:2200010; rev:1;)
+
+# High-confidence: specific Telegram Bot ID from Neural Override RAT
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Neural Override RAT Telegram Bot C2 (Bot ID 7122631458)"; flow:established,to_server; http.uri; content:"/bot7122631458:"; fast_pattern; http.host; content:"api.telegram.org"; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/neural-override-ai-telegram-rat/; metadata:author Actioner, created_at 2026-12-15; sid:2200011; rev:1;)
