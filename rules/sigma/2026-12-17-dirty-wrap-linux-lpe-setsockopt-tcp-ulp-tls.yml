@@ -1,0 +1,39 @@
+title: Dirty Wrap - Setsockopt TCP_ULP TLS Configuration by Non-Server Process
+id: f0456857-a4ca-45b2-b219-51c4e7dbbc28
+status: experimental
+description: >
+    Detects setsockopt() calls configuring TCP_ULP with the tls option, which is a
+    prerequisite for the Dirty Wrap (CVE-2026-145930) exploit chain. While legitimate
+    for web servers, this call from unexpected processes (especially short-lived or
+    non-server binaries) may indicate exploitation attempts.
+references:
+    - https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    - https://tuxcare.com/blog/dirty-wrap-cve/
+author: Detection Engineering
+date: 2026-12-17
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - cve.2026.145930
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: SYSCALL
+        syscall: setsockopt
+    filter_ulp:
+        a2: 6
+        a3: 31
+    filter_legitimate_servers:
+        exe|endswith:
+            - '/nginx'
+            - '/haproxy'
+            - '/apache2'
+            - '/httpd'
+            - '/envoy'
+    condition: selection and filter_ulp and not filter_legitimate_servers
+falsepositives:
+    - Custom applications using kernel TLS offload
+    - Database servers with kTLS support
+level: medium

@@ -1,0 +1,17 @@
+# Open VSX Solidity Extension Campaign — Ethereum Blockchain C2 (Suricata 7.x)
+# Source: https://unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/
+
+# C2 IP addresses observed during Unit 42 investigation
+alert ip $HOME_NET any -> [91.108.240.156,107.189.16.215,107.189.27.46,107.189.27.233,178.16.54.222,193.57.9.17,193.57.9.155,216.126.231.122,158.173.51.187] any (msg:"Actioner - OpenVSX Solidity Malware C2 IP Contact"; flow:to_server; reference:url,unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/; classtype:trojan-activity; sid:2201701; rev:1; metadata:author Actioner, created_at 2026-12-17;)
+
+# Ethereum contract address in HTTP traffic (blockchain C2 resolution)
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - OpenVSX Solidity Ethereum C2 Contract Address in HTTP"; flow:established,to_server; http.request_body; content:"f8a900Db50b3331be6B768bA460BB59f3E40C344"; nocase; reference:url,unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/; classtype:trojan-activity; sid:2201702; rev:1; metadata:author Actioner, created_at 2026-12-17;)
+
+# Ethereum contract address in HTTP URI (alternative detection path)
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - OpenVSX Solidity Ethereum C2 Contract Address in URI"; flow:established,to_server; http.uri; content:"f8a900Db50b3331be6B768bA460BB59f3E40C344"; nocase; reference:url,unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/; classtype:trojan-activity; sid:2201703; rev:1; metadata:author Actioner, created_at 2026-12-17;)
+
+# Payload domain in DNS
+alert dns $HOME_NET any -> any any (msg:"Actioner - OpenVSX Solidity Payload Domain DNS Query (vault88x.secure-efficient2.su)"; dns.query; content:"vault88x.secure-efficient2.su"; nocase; reference:url,unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/; classtype:trojan-activity; sid:2201704; rev:1; metadata:author Actioner, created_at 2026-12-17;)
+
+# Second-stage app.js download on port 3000
+alert http $HOME_NET any -> 91.108.240.156 3000 (msg:"Actioner - OpenVSX Solidity Second-Stage app.js Download from C2"; flow:established,to_server; http.uri; content:"/app.js"; reference:url,unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/; classtype:trojan-activity; sid:2201705; rev:1; metadata:author Actioner, created_at 2026-12-17;)

@@ -1,0 +1,28 @@
+title: Dirty Wrap - Mitigation File Creation or Removal in modprobe.d
+id: 215b4330-61a8-4aab-8ab6-6f13501ec39f
+status: experimental
+description: >
+    Detects creation, modification, or deletion of the Dirty Wrap mitigation file
+    /etc/modprobe.d/dirtywrap.conf. Creation indicates defensive action; deletion
+    or modification may indicate an attacker removing mitigations to enable the
+    Dirty Wrap exploit (CVE-2026-145930).
+references:
+    - https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    - https://www.samdjames.uk/blog/dirtywrap-cve-2026-145930/
+author: Detection Engineering
+date: 2026-12-17
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - cve.2026.145930
+logsource:
+    product: linux
+    category: file_event
+detection:
+    selection:
+        TargetFilename|contains: '/modprobe.d/dirtywrap.conf'
+    condition: selection
+falsepositives:
+    - Administrators deploying or updating the mitigation
+    - Configuration management tools (Ansible, Puppet, Chef)
+level: medium

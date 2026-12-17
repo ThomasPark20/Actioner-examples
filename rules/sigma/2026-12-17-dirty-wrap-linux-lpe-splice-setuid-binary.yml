@@ -1,0 +1,38 @@
+title: Dirty Wrap - Splice Syscall Targeting Setuid Binaries
+id: 84eddafc-52c5-414a-a483-f174c2b42adc
+status: experimental
+description: >
+    Detects splice() syscall activity targeting setuid binaries such as /bin/su,
+    /usr/bin/passwd, or /usr/bin/sudo. The Dirty Wrap exploit (CVE-2026-145930) uses
+    splice() to attach page cache pages of a readable setuid binary into a kTLS record,
+    enabling page cache corruption for privilege escalation.
+references:
+    - https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    - https://phoenix.security/dirty-wrap-cve-2026-145930-linux-ktls-root/
+author: Detection Engineering
+date: 2026-12-17
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1548.001
+    - cve.2026.145930
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: SYSCALL
+        syscall: splice
+    filter_path:
+        a0|contains:
+            - '/bin/su'
+            - '/usr/bin/su'
+            - '/usr/bin/passwd'
+            - '/usr/bin/sudo'
+            - '/usr/bin/newgrp'
+            - '/usr/bin/chsh'
+    condition: selection and filter_path
+falsepositives:
+    - Backup software reading setuid binaries
+    - Package management operations
+level: high

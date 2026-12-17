@@ -1,0 +1,34 @@
+title: FortiWeb Rogue Administrator Account Creation - CVE-2026-142383
+id: 8b4d2e5f-0a39-5c7b-b2f4-6e9d3a8c5f01
+status: experimental
+description: >
+    Detects the creation of known rogue administrator accounts associated with
+    exploitation of CVE-2026-142383. Attackers create these backdoor accounts
+    which persist even after patching the FortiWeb appliance.
+references:
+    - https://www.fortiguard.com/psirt/FG-IR-26-280
+    - https://lava.security/blog/fortiweb-cve-2026-142383-exploited-in-the-wild
+author: Actioner CTI
+date: 2026-12-17
+modified: 2026-12-17
+tags:
+    - attack.persistence
+    - attack.t1136.001
+    - attack.t1098
+    - cve.2026.142383
+logsource:
+    category: application
+    product: fortiweb
+detection:
+    selection_account_names:
+        user|contains:
+            - 'atlas_poc_c7e7f496'
+            - 'e74392a7'
+            - '2254f1f9'
+            - 'test_admin'
+            - 'wafadmin'
+            - 'sys_admin'
+    condition: selection_account_names
+falsepositives:
+    - Legitimate administrator accounts with these exact names (unlikely for randomized names like e74392a7)
+level: critical

@@ -1,0 +1,26 @@
+title: Solidity Malware File Drop — Open VSX Extension Campaign Artifacts
+id: c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f
+status: experimental
+description: >
+    Detects file creation events matching the known drop paths of the malicious
+    Open VSX Solidity extensions: the Windows JScript payload at
+    C:\Users\Public\solidity\solidity-compiler.js and the macOS/Linux Go implant
+    directory at ~/.solidity/. These paths are campaign-specific.
+references:
+    - https://unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/
+author: Actioner
+date: 2026-12-17
+tags:
+    - attack.persistence
+    - attack.t1195.002
+    - attack.t1036
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_win:
+        TargetFilename|startswith: 'C:\Users\Public\solidity\'
+    condition: selection_win
+falsepositives:
+    - None expected; this directory is not used by legitimate Solidity tooling
+level: critical

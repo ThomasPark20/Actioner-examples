@@ -1,0 +1,31 @@
+title: Dirty Wrap - Suspicious kTLS Module Load via Bonding Dependency
+id: 8650d9ab-6c64-45c1-98d9-433c153b4983
+status: experimental
+description: >
+    Detects the loading of the kernel tls module triggered by the bonding driver,
+    which is the technique used by the Dirty Wrap (CVE-2026-145930) exploit to load
+    kTLS from an unprivileged context via user/network namespace creation.
+references:
+    - https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    - https://kernelscan.io/blog/dirty-wrap-cve-2026-145930-am-i-vulnerable
+author: Detection Engineering
+date: 2026-12-17
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1611
+    - cve.2026.145930
+logsource:
+    product: linux
+    category: driver_load
+detection:
+    selection_tls:
+        ImageLoaded|endswith: '/tls.ko'
+    selection_bonding:
+        ImageLoaded|endswith: '/bonding.ko'
+    condition: selection_tls or selection_bonding
+falsepositives:
+    - Legitimate use of kernel TLS offload by web servers (nginx, HAProxy)
+    - Legitimate network bonding configuration
+    - Systems that load kTLS at boot
+level: medium

@@ -1,0 +1,36 @@
+title: Dirty Wrap - User Namespace and Network Namespace Creation Pattern
+id: e9e45ee5-957e-4d2d-b3c1-b91482aafb78
+status: experimental
+description: >
+    Detects the creation of user namespaces combined with network namespace operations,
+    which is the method used by the Dirty Wrap (CVE-2026-145930) exploit to load the
+    kTLS module from an unprivileged context by creating a bond interface in a new
+    user and network namespace.
+references:
+    - https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    - https://kernelscan.io/blog/dirty-wrap-cve-2026-145930-am-i-vulnerable
+author: Detection Engineering
+date: 2026-12-17
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - cve.2026.145930
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection_unshare:
+        type: SYSCALL
+        syscall: unshare
+    selection_clone_ns:
+        type: SYSCALL
+        syscall: clone
+        a0|contains:
+            - 'CLONE_NEWUSER'
+            - 'CLONE_NEWNET'
+    condition: selection_unshare or selection_clone_ns
+falsepositives:
+    - Container runtimes (Docker, Podman, LXC)
+    - Sandboxed applications (Flatpak, Snap, browsers)
+    - Build systems using namespace isolation
+level: low

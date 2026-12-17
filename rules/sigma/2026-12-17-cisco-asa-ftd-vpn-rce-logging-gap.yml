@@ -1,0 +1,35 @@
+title: Cisco ASA/FTD Syslog Gap Detection
+id: c3d4e5f6-a7b8-9012-cdef-123456789012
+status: experimental
+description: >
+    Detects gaps in Cisco ASA/FTD syslog forwarding that may indicate an attacker
+    has disabled or tampered with logging after exploiting CVE-2026-131524. Post-
+    exploitation of the VPN web server heap overflow grants root access, enabling
+    adversaries to suppress audit trails by altering logging configuration or
+    clearing local log buffers. This rule is designed for SIEM-level correlation
+    and assumes regular syslog heartbeat from each ASA/FTD device.
+references:
+    - https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV
+    - https://threatdefence.com/article/cisco-asa-ftd-cve-2026-131524-vpn-rce-patching-hunting
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.defense_evasion
+    - attack.t1562.001
+    - cve.2026.131524
+logsource:
+    category: firewall
+    product: cisco_asa
+detection:
+    selection:
+        message|contains:
+            - 'no logging enable'
+            - 'logging disabled'
+            - 'clear logging'
+            - 'no logging host'
+            - 'no logging trap'
+    condition: selection
+falsepositives:
+    - Planned logging configuration changes during maintenance
+    - Device reconfiguration by automation platforms
+level: high

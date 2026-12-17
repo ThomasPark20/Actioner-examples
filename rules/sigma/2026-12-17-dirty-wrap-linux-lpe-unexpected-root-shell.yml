@@ -1,0 +1,44 @@
+title: Dirty Wrap - Unexpected Root Shell via su Without PAM Authentication
+id: 63af5dc1-ceba-444f-9c23-4cfb0f97a98e
+status: experimental
+description: >
+    Detects execution of /bin/su resulting in a root shell where there is no
+    corresponding PAM authentication log entry. The Dirty Wrap exploit
+    (CVE-2026-145930) overwrites the in-memory copy of /bin/su to spawn a root
+    shell without normal authentication, so the PAM stack is never invoked.
+references:
+    - https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html
+    - https://phoenix.security/dirty-wrap-cve-2026-145930-linux-ktls-root/
+author: Detection Engineering
+date: 2026-12-17
+tags:
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.t1548.001
+    - attack.execution
+    - attack.t1059.004
+    - cve.2026.145930
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    selection_su:
+        Image|endswith:
+            - '/su'
+            - '/bin/su'
+        User: root
+    filter_expected:
+        ParentImage|endswith:
+            - '/login'
+            - '/sshd'
+            - '/gdm-session-worker'
+            - '/lightdm'
+            - '/sudo'
+            - '/cron'
+            - '/crond'
+            - '/systemd'
+    condition: selection_su and not filter_expected
+falsepositives:
+    - Legitimate su usage from scripts or automation
+    - Custom login managers
+level: high

@@ -1,0 +1,50 @@
+title: Cisco ASA/FTD Suspicious Configuration Changes Post-Exploitation
+id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+status: experimental
+description: >
+    Detects Cisco ASA/FTD syslog events indicating local user creation (502101),
+    privilege escalation (502103), or command execution (111008/111010) that may
+    indicate post-exploitation activity following CVE-2026-131524. After achieving
+    root-level RCE via the VPN web server heap overflow, attackers may create
+    backdoor accounts, modify ACLs, disable logging, or install persistence.
+references:
+    - https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-vpn-rce-r4rHZ4QV
+    - https://cert.europa.eu/publications/security-advisories/2026-028/
+    - https://threatdefence.com/article/cisco-asa-ftd-cve-2026-131524-vpn-rce-patching-hunting
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.persistence
+    - attack.t1136
+    - attack.privilege_escalation
+    - attack.t1068
+    - attack.defense_evasion
+    - attack.t1562.001
+    - cve.2026.131524
+logsource:
+    category: firewall
+    product: cisco_asa
+detection:
+    selection_new_user:
+        message_id: '502101'
+    selection_priv_change:
+        message_id: '502103'
+    selection_suspicious_commands:
+        message_id:
+            - '111008'
+            - '111010'
+        message|contains:
+            - 'username'
+            - 'no logging'
+            - 'copy '
+            - 'capture '
+            - 'tunnel-group'
+            - 'crypto '
+            - 'ssh '
+            - 'http server'
+            - 'access-list'
+    condition: selection_new_user or selection_priv_change or selection_suspicious_commands
+falsepositives:
+    - Legitimate administrative changes during scheduled maintenance windows
+    - Authorized configuration management tools applying planned changes
+level: high
