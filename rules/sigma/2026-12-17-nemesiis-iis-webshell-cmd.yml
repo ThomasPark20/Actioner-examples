@@ -1,0 +1,28 @@
+title: IIS Worker Process Spawning Command Shell - NemesIIS Post-Exploitation
+id: 7a3e1c4d-9b2f-4e8a-b6d1-c5f8a2e37d90
+status: experimental
+description: Detects IIS worker process (w3wp.exe) spawning command interpreters, indicating potential webshell activity following NemesIIS (CVE-2026-142748) exploitation
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1505.003
+    - attack.t1059.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\w3wp.exe'
+    selection_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    condition: selection_parent and selection_child
+falsepositives:
+    - Legacy ASP.NET applications that legitimately invoke command-line tools
+    - SCOM or monitoring agents running under IIS context
+level: high

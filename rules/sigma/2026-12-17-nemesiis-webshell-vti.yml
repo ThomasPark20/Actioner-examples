@@ -1,0 +1,24 @@
+title: ASPX File Created in Legacy FrontPage Directory - NemesIIS Webshell
+id: c9d3e5f2-1a6b-4c8d-b7e3-f2a4d6c8e1b5
+status: experimental
+description: Detects ASPX file creation in _vti_bin or _vti_cnf directories, indicating webshell deployment consistent with NemesIIS exploitation
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1505.003
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|contains:
+            - '_vti_bin\'
+            - '_vti_cnf\'
+        TargetFilename|endswith: '.aspx'
+    condition: selection
+falsepositives:
+    - Active use of legacy FrontPage Server Extensions (rare in modern environments)
+level: critical

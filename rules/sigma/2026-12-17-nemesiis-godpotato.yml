@@ -1,0 +1,25 @@
+title: GodPotato Privilege Escalation Tool - NemesIIS Campaign
+id: b4f2d8e1-3c7a-4f59-a0e2-d9c6b1a85e4f
+status: experimental
+description: Detects execution of GodPotato privilege escalation tool, observed in NemesIIS (CVE-2026-142748) post-exploitation for SYSTEM token theft
+references:
+    - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://github.com/huntresslabs/threat-intel/blob/main/2026/2026-12/20261210_IoC_NemesIIS.csv
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1068
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_name:
+        Image|endswith:
+            - '\GodPotato-NET4.exe'
+            - '\gp.exe'
+    selection_cmdline:
+        CommandLine|contains: 'GodPotato'
+    condition: selection_name or selection_cmdline
+falsepositives:
+    - Legitimate penetration testing tools (verify with security team)
+level: critical
