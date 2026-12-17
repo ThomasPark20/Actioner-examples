@@ -1,0 +1,33 @@
+title: HTTP POST to Webhook.site Exfiltration in HashiCorp CI/CD Attack
+id: d1e3f5a7-2b4c-6d8e-0f1a-5c9b3d7e2a4f
+status: experimental
+description: >
+    Detects HTTP POST requests to specific webhook.site endpoints used to
+    exfiltrate stolen credentials from HashiCorp CI/CD systems. The attacker
+    used webhook.site to receive stolen Vercel tokens, CloudIDP keys, and
+    other secrets from the dev-portal repository.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844
+author: Actioner
+date: 2026-12-10
+tags:
+    - attack.t1567
+    - attack.t1041
+logsource:
+    category: proxy
+detection:
+    selection_method:
+        cs-method: 'POST'
+    selection_host:
+        r-dns|contains: 'webhook.site'
+    selection_uri:
+        cs-uri-stem|contains:
+            - 'b003ebe2-4161-4934-b29d-87c2d832cc20'
+            - '88fb5a7f-e8b2-4ed6-8a06-7697880de032'
+            - 'c77b265c-4882-43f1-ac7e-46329ec6b1a2'
+            - '2468c25b-f7a5-4e50-bd26-cd0bae4e44e8'
+    condition: selection_method and selection_host and selection_uri
+falsepositives:
+    - None expected; these are attacker-specific webhook.site endpoints
+level: critical

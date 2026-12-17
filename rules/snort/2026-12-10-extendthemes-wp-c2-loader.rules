@@ -1,0 +1,1 @@
+alert http $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - ExtendThemes WP Feed Poisoning C2 Loader Request"; flow:established,to_server; http_uri; content:"/c-assets/loader.js"; fast_pattern; http_header; content:"kiingxross.com"; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html; sid:2100301; rev:1;)

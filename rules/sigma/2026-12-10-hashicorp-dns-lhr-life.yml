@@ -1,0 +1,27 @@
+title: DNS Query to lhr.life Tunnel Used in HashiCorp CI/CD Exfiltration
+id: 7a3e1f4b-9c82-4d6e-b5a1-3f8d2e7c0a94
+status: experimental
+description: >
+    Detects DNS queries to the two specific lhr.life tunnel endpoints used by
+    attackers to exfiltrate credentials stolen from HashiCorp CI/CD systems
+    on 5 December 2026: 7feffc3d6d4b50.app.lhr.life and
+    196135808be492.app.lhr.life.
+references:
+    - https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk
+    - https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844
+author: Actioner
+date: 2026-12-10
+tags:
+    - attack.t1567
+    - attack.t1071.004
+logsource:
+    category: dns_query
+detection:
+    selection:
+        QueryName|endswith:
+            - '7feffc3d6d4b50.app.lhr.life'
+            - '196135808be492.app.lhr.life'
+    condition: selection
+falsepositives:
+    - None expected; these are attacker-specific tunnel subdomains
+level: high

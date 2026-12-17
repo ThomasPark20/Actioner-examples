@@ -1,0 +1,23 @@
+title: ExtendThemes WP Feed Poisoning - C2 Loader Domain DNS Query
+id: 7a3f1b2e-9c4d-4e8f-b5a6-d7e2f1c3a4b9
+status: experimental
+description: >
+    Detects DNS queries to the C2 domain kiingxross.com used in the ExtendThemes
+    WordPress plugin notification feed poisoning supply chain attack (December 2026).
+    The attacker injected a script tag loading malicious JavaScript from this domain.
+references:
+    - https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+author: Actioner
+date: 2026/12/10
+tags:
+    - attack.t1071.001
+logsource:
+    category: dns_query
+detection:
+    selection:
+        QueryName|endswith: 'kiingxross.com'
+    condition: selection
+falsepositives:
+    - Unlikely - this domain is associated with malicious activity
+level: high

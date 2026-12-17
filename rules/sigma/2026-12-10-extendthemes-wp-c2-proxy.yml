@@ -1,0 +1,24 @@
+title: ExtendThemes WP Feed Poisoning - C2 Loader HTTP Request
+id: 8b4e2c3f-0d5a-4f9e-c6b7-e8f3a2d4b5c0
+status: experimental
+description: >
+    Detects HTTP requests to the malicious JavaScript loader endpoint used in the
+    ExtendThemes WordPress plugin notification feed poisoning attack. The poisoned
+    notification injected a script tag loading kiingxross.com/c-assets/loader.js.
+references:
+    - https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+author: Actioner
+date: 2026/12/10
+tags:
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection:
+        cs-host|endswith: 'kiingxross.com'
+        cs-uri-stem|contains: '/c-assets/loader.js'
+    condition: selection
+falsepositives:
+    - Unlikely - this is a known malicious endpoint
+level: critical
