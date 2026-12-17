@@ -1,0 +1,28 @@
+title: TrojanPony - MopsStealer Registry Indicators
+id: 5e7f9b1c-4d6f-8a0b-c3e5-f7a9b2d4e6f8
+status: experimental
+description: >
+    Detects registry modifications associated with MopsStealer, specifically
+    the creation of keys under WinRAR\Libs and EventSystem\System used for
+    malware configuration storage.
+references:
+    - https://www.air.security/blog-posts/trojanpony
+    - https://hackread.com/trojanpony-notepad-updater-mopsstealer/
+author: Actioner
+date: 2026/12/02
+tags:
+    - attack.t1112
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection_winrar:
+        TargetObject|contains: '\Software\WinRAR\Libs'
+    selection_eventsystem:
+        TargetObject|contains: '\Software\Microsoft\EventSystem'
+        Details: 'System'
+    condition: selection_winrar or selection_eventsystem
+falsepositives:
+    - Legitimate WinRAR configuration changes (for the WinRAR key)
+    - Legitimate COM+ EventSystem operations (for the EventSystem key)
+level: medium

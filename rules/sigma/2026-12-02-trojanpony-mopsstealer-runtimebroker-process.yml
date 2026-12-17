@@ -1,0 +1,24 @@
+title: TrojanPony - MopsStealer RuntimeBroker.exe Process Execution from ProgramData
+id: 6f8a0c2d-5e7f-9b1c-d4f6-a8b0c3e5f7a9
+status: experimental
+description: >
+    Detects process creation of RuntimeBroker.exe running from ProgramData,
+    where the legitimate binary never executes. Used by MopsStealer for
+    persistence via process name masquerading.
+references:
+    - https://www.air.security/blog-posts/trojanpony
+    - https://hackread.com/trojanpony-notepad-updater-mopsstealer/
+author: Actioner
+date: 2026/12/02
+tags:
+    - attack.t1036.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|contains: '\ProgramData\Windows\Microsoft\RuntimeBroker.exe'
+    condition: selection
+falsepositives:
+    - Unlikely - legitimate RuntimeBroker.exe runs from System32
+level: critical

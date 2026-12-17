@@ -1,0 +1,46 @@
+title: TrojanPony - Renamed GUP.exe Spawns Suspicious Processes
+id: 7a3c1d2e-9f4b-4e8a-b5c6-d7e8f9a0b1c2
+status: experimental
+description: >
+    Detects the TrojanPony supply-chain campaign where a renamed signed Notepad++
+    updater (GUP.exe) side-loads a malicious libcurl.dll and spawns PowerShell
+    or cmd.exe to add Defender exclusions and execute MopsStealer.
+references:
+    - https://www.air.security/blog-posts/trojanpony
+    - https://hackread.com/trojanpony-notepad-updater-mopsstealer/
+author: Actioner
+date: 2026/12/02
+tags:
+    - attack.t1574.002
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith:
+            - '\vibecodecalc.exe'
+            - '\council-worker.exe'
+            - '\RightForm.exe'
+            - '\leonida.exe'
+            - '\cargo_helper.exe'
+            - '\config_setup.exe'
+            - '\setup_tool.exe'
+            - '\cmake_config_tool.exe'
+            - '\header_test.exe'
+            - '\compile_check.exe'
+            - '\webrtc_test.exe'
+            - '\node_setup.exe'
+            - '\env_check.exe'
+            - '\build_helper.exe'
+            - '\ratchetui.exe'
+            - '\humanizer.exe'
+            - '\book-to-skill-ui.exe'
+    selection_child:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\cmd.exe'
+    condition: selection_parent and selection_child
+falsepositives:
+    - Legitimate software using the same executable names (unlikely for most of these names)
+level: high

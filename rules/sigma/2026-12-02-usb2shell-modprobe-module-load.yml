@@ -1,0 +1,40 @@
+title: USB Storage Module Load via Modprobe
+id: 3e8b1a4f-7d2c-4e9a-b5f6-1c0d8a3e9b2f
+status: experimental
+description: >
+    TTP/behavioral detection: detects the kernel invoking modprobe to load the
+    usb_storage or uas driver modules. Module loading is a universal precondition
+    for CVE-2026-98232 (USB2Shell) but also occurs on every legitimate USB storage
+    connection. Deploy only on systems where USB mass storage is explicitly
+    prohibited. A filter excludes modprobe -r/--remove (module removal) to reduce
+    false positives.
+references:
+    - https://usb2shell.com/
+    - https://thehackernews.com/2026/12/usb2shell-linux-kernel-flaw-lets.html
+    - https://kernel.googlesource.com/pub/scm/linux/security/vulns/%2B/c235e20e44289ffce76b52cadddacecf2ca610cc/cve/published/2026/CVE-2026-98232.mbox
+author: Actioner
+date: 2026/12/02
+tags:
+    - attack.t1200
+    - attack.t1068
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_process:
+        Image|endswith: '/modprobe'
+    selection_module:
+        CommandLine|endswith:
+            - 'usb_storage'
+            - 'usb-storage'
+            - ' uas'
+    filter_removal:
+        CommandLine|contains:
+            - ' -r '
+            - ' --remove '
+    condition: selection_process and selection_module and not filter_removal
+falsepositives:
+    - Legitimate USB mass storage device connections
+    - System boot or manual module loading for USB storage
+    - Any environment where USB drives are routinely used
+level: low

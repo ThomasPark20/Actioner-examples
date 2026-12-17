@@ -1,0 +1,10 @@
+alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (
+    msg:"CACTI 4HTTP2SHELL Profile Setting SQLi (auth_profile.php update_data)";
+    flow:established,to_server;
+    content:"/auth_profile.php"; http_uri;
+    content:"action=update_data"; http_uri;
+    content:"preview_graphs_per_page"; http_uri;
+    classtype:web-application-attack;
+    reference:url,github.com/Cacti/cacti/security/advisories/GHSA-5x85-g4vc-gq53;
+    sid:2100001; rev:1;
+)
