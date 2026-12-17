@@ -1,0 +1,27 @@
+title: Q-Dir DesktopOK RAT - pythonw.exe Execution from DeviceSync Path
+id: 7a3b1f4e-9c82-4d6f-b5a3-e8d71c2f6049
+status: experimental
+description: >
+    Detects execution of pythonw.exe from the DeviceSync directory used by the
+    Python RAT delivered via trojanized Q-Dir and DesktopOK installers. The RAT
+    installs to C:\ProgramData\Microsoft\DeviceSync\b2\ or C:\ProgramData\DeviceSync\b2\.
+references:
+    - https://asec.ahnlab.com/en/96827/
+    - https://thehackernews.com/2026/11/hackers-trojanize-official-q-dir-and.html
+author: Actioner
+date: 2026/11/30
+tags:
+    - attack.t1059.006
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|endswith: '\pythonw.exe'
+    selection_path:
+        Image|contains: '\DeviceSync\b2\'
+    condition: selection_image and selection_path
+falsepositives:
+    - Legitimate software using a DeviceSync directory with an embedded Python runtime (unlikely)
+level: high

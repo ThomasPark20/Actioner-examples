@@ -1,0 +1,28 @@
+title: Q-Dir DesktopOK RAT - MicrosoftEdge_dcntel Scheduled Task Persistence
+id: c4e82a19-5b3d-47f1-8e96-a2d30f7b5c14
+status: experimental
+description: >
+    Detects creation of the scheduled task \UPnp\MicrosoftEdge_dcntel, which is
+    used for persistence by the Python RAT delivered via trojanized Q-Dir and
+    DesktopOK installers. The task masquerades as a Microsoft Edge component.
+references:
+    - https://asec.ahnlab.com/en/96827/
+    - https://thehackernews.com/2026/11/hackers-trojanize-official-q-dir-and.html
+author: Actioner
+date: 2026/11/30
+tags:
+    - attack.t1053.005
+    - attack.t1036.004
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains|all:
+            - 'MicrosoftEdge_dcntel'
+            - '\UPnp'
+    condition: selection_schtasks
+falsepositives:
+    - None known - this is a highly specific task name unique to this campaign
+level: critical
