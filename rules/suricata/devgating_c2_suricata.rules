@@ -1,0 +1,17 @@
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - npoint.io Bin df37d3253fff53e2034f"; flow:established,to_server; http.host; content:"api.npoint.io"; http.uri; content:"/df37d3253fff53e2034f"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120702; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase register Endpoint (tzqrmubxuluyccmiialf)"; flow:established,to_server; http.host; content:"tzqrmubxuluyccmiialf.supabase.co"; http.uri; content:"/functions/v1/register"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120703; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase save Endpoint (frjmzbjbhwvtdnsuodmu)"; flow:established,to_server; http.host; content:"frjmzbjbhwvtdnsuodmu.supabase.co"; http.uri; content:"/functions/v1/save"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120704; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase login Endpoint (dmsyxkqbtwarkmzgawzo)"; flow:established,to_server; http.host; content:"dmsyxkqbtwarkmzgawzo.supabase.co"; http.uri; content:"/functions/v1/login"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120705; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - npoint.io Bin 40e32d283a9d97e59252"; flow:established,to_server; http.host; content:"api.npoint.io"; http.uri; content:"/40e32d283a9d97e59252"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120706; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - npoint.io Bin 69f11497b6c48bb2b2c5"; flow:established,to_server; http.host; content:"api.npoint.io"; http.uri; content:"/69f11497b6c48bb2b2c5"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120707; rev:1;)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase tzqrmubxuluyccmiialf TLS SNI"; flow:established,to_server; tls.sni; content:"tzqrmubxuluyccmiialf.supabase.co"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120708; rev:1;)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase frjmzbjbhwvtdnsuodmu TLS SNI"; flow:established,to_server; tls.sni; content:"frjmzbjbhwvtdnsuodmu.supabase.co"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120709; rev:1;)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE DevGating PyPI C2 - Supabase dmsyxkqbtwarkmzgawzo TLS SNI (tesec)"; flow:established,to_server; tls.sni; content:"dmsyxkqbtwarkmzgawzo.supabase.co"; reference:url,www.island.io/blog/devgating-the-pypi-malware-that-stays-silent-until-it-finds-a-developer; classtype:trojan-activity; sid:2026120710; rev:1;)

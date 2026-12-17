@@ -1,0 +1,28 @@
+title: OWAReaper C2 Domain DNS Resolution
+id: 8b2f4e61-a7c3-49d5-b8e2-1c3d5f7a9b0e
+status: experimental
+description: >
+  Detects DNS resolution of known OWAReaper C2 domains associated with TA488 (Void Blizzard /
+  Laundry Bear) exploitation of Exchange OWA XSS vulnerabilities CVE-2026-42897 and
+  CVE-2026-145693. These domains are used for data exfiltration and C2 communication.
+references:
+  - https://blog.ostorlab.co/exchange-owa-xss-zero-day-cve-2026-145693.html
+  - https://www.resecurity.com/blog/article/inside-owareaper-how-cve-2026-42897-enables-persistent-exchange-mailbox-compromise
+author: Actioner
+date: 2026/12/07
+tags:
+  - attack.t1071.001
+  - attack.t1071.004
+logsource:
+  category: dns
+detection:
+  selection:
+    query|endswith:
+      - 'asecdns.com'
+      - 'acocdn.com'
+      - 'dnsrecursive.eu'
+      - 'tdndns.com'
+  condition: selection
+falsepositives:
+  - Unlikely; these are adversary-controlled domains
+level: critical

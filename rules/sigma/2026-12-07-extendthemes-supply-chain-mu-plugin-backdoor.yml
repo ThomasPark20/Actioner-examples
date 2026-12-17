@@ -1,0 +1,30 @@
+title: ExtendThemes Supply Chain - Suspicious Must-Use Plugin File Creation
+id: d4e5f6a7-8b9c-0d1e-2f3a-4b5c6d7e8f9a
+status: experimental
+description: >
+    Detects creation of files in the WordPress mu-plugins directory matching naming patterns
+    used by the ExtendThemes supply chain attack backdoor. The attack installs a must-use
+    plugin with names mimicking core WordPress files (e.g. class-wp-cache[6hex].php or
+    wp-session-handler[6hex].php) and timestamps matched to wp-config.php. This mu-plugin
+    hides the second rogue administrator account from the WordPress Users screen and from
+    Wordfence scans.
+references:
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    - https://gbhackers.com/wordpress-supply-chain/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1564
+    - attack.t1136.001
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_path:
+        TargetFilename|contains: '/mu-plugins/'
+    selection_name:
+        TargetFilename|re: '(class-wp-cache[a-f0-9]{6}|wp-session-handler[a-f0-9]{6})\.php$'
+    condition: selection_path and selection_name
+falsepositives:
+    - Legitimate WordPress must-use plugins with similar naming conventions (review file contents and creation context)
+level: medium

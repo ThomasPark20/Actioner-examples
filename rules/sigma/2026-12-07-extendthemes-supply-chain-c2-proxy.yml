@@ -1,0 +1,25 @@
+title: ExtendThemes Supply Chain - C2 Communication to kiingxross.com
+id: b2c3d4e5-6f7a-8b9c-0d1e-2f3a4b5c6d7e
+status: experimental
+description: >
+    Detects outbound web requests to kiingxross.com via proxy or HTTP logs. This domain
+    serves the loader.js payload, receives C2 check-in beacons with targeting flags, and
+    exfiltrates rogue WordPress administrator credentials created during the ExtendThemes
+    supply chain attack.
+references:
+    - https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/
+    - https://gbhackers.com/wordpress-supply-chain/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1071.001
+    - attack.t1041
+logsource:
+    category: proxy
+detection:
+    selection:
+        c-uri|contains: 'kiingxross.com'
+    condition: selection
+falsepositives:
+    - Legitimate use of kiingxross.com domain (extremely unlikely)
+level: high

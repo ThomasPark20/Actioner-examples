@@ -1,0 +1,6 @@
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"ACTIONER OWAReaper HTTPS Exfiltration URI Pattern /assets/v1_"; flow:to_server,established; content:"/assets/v1_"; http_uri; sid:2026145010; rev:1; classtype:trojan-activity;)
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"ACTIONER OWAReaper GitHub Commit Search C2 Polling"; flow:to_server,established; content:"api.github.com"; http_header; content:"/search/commits"; http_uri; content:"%40"; http_uri; sid:2026145011; rev:1; classtype:trojan-activity;)
+alert udp $HOME_NET any -> any 53 (msg:"ACTIONER OWAReaper C2 DNS Lookup asecdns.com"; content:"|07|asecdns|03|com|00|"; nocase; sid:2026145012; rev:1; classtype:trojan-activity;)
+alert udp $HOME_NET any -> any 53 (msg:"ACTIONER OWAReaper C2 DNS Lookup acocdn.com"; content:"|06|acocdn|03|com|00|"; nocase; sid:2026145013; rev:1; classtype:trojan-activity;)
+alert udp $HOME_NET any -> any 53 (msg:"ACTIONER OWAReaper C2 DNS Lookup dnsrecursive.eu"; content:"|0c|dnsrecursive|02|eu|00|"; nocase; sid:2026145014; rev:1; classtype:trojan-activity;)
+alert udp $HOME_NET any -> any 53 (msg:"ACTIONER OWAReaper C2 DNS Lookup tdndns.com"; content:"|06|tdndns|03|com|00|"; nocase; sid:2026145015; rev:1; classtype:trojan-activity;)

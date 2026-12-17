@@ -1,0 +1,36 @@
+title: SoftwareOK Supply Chain - AI/ML Software Discovery via PowerShell
+id: b1c3d5e7-2f4a-4b6c-8d9e-3a1f5c7b2e0d
+status: experimental
+description: Detects PowerShell commands searching Python site-packages for AI/ML frameworks (ollama, vllm, langchain, llama_index, mlflow), a discovery technique observed in the DeviceSync RAT post-exploitation phase.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1518
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith:
+            - '\python.exe'
+            - '\pythonw.exe'
+    selection_process:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\cmd.exe'
+    selection_sitepackages:
+        CommandLine|contains: 'site-packages'
+    selection_aiml:
+        CommandLine|contains:
+            - 'ollama'
+            - 'vllm'
+            - 'langchain'
+            - 'llama_index'
+            - 'mlflow'
+    condition: selection_parent and selection_process and selection_sitepackages and selection_aiml
+falsepositives:
+    - Developers searching for installed Python AI packages via command line
+level: medium

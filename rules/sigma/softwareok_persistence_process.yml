@@ -1,0 +1,24 @@
+title: SoftwareOK Supply Chain - RAT Persistence via Scheduled Task Creation
+id: a2f4b8c1-3d7e-4a9f-b5c6-1e8d2f7a3b0c
+status: experimental
+description: Detects process-creation events associated with persistence mechanisms used by the DeviceSync Python RAT, including creation of the masquerading MicrosoftEdge_dcntel scheduled task or subprocess-based manipulation of the DeviceSyncUpdate_b2 registry Run key. For API-based Run key writes (Sysmon EventID 13), see the companion registry_set rule.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+    - https://asec.ahnlab.com/en/96827/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1547.001
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtask:
+        CommandLine|contains: 'MicrosoftEdge_dcntel'
+    selection_runkey:
+        CommandLine|contains: 'DeviceSyncUpdate_b2'
+    condition: selection_schtask or selection_runkey
+falsepositives:
+    - None known
+level: high

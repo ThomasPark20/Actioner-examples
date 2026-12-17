@@ -1,0 +1,29 @@
+title: SoftwareOK Supply Chain - DeviceSync Python RAT Execution
+id: 7c3a1e4f-8b2d-4f6a-9e1c-5d8a3b7f2c0e
+status: experimental
+description: Detects execution of the DeviceSync Python RAT delivered via trojanized Q-Dir or DesktopOK installers, identified by the bundled Python interpreter running from the DeviceSync extraction path.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+    - https://asec.ahnlab.com/en/96827/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1195.002
+    - attack.t1059.006
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_python_devicesync:
+        Image|endswith:
+            - '\py39\python.exe'
+            - '\py39\pythonw.exe'
+        Image|contains: '\DeviceSync\'
+    selection_agent_script:
+        CommandLine|contains:
+            - 'py_client_b2_dll.py'
+            - 'py_client_dsv2.py'
+    condition: selection_python_devicesync or selection_agent_script
+falsepositives:
+    - Legitimate use of a Python 3.9 interpreter installed under a DeviceSync directory is highly unlikely
+level: high

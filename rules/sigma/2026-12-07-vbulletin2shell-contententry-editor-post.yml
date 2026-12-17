@@ -1,0 +1,35 @@
+title: vBulletin2Shell CVE-2026-137330 Exploit Attempt - Content Entry Editor POST
+id: 7a3c1e2f-4b5d-4a8e-9f0c-1d2e3f4a5b6c
+status: experimental
+description: >
+  Detects HTTP POST requests to the vBulletin contententry_editor AJAX endpoint,
+  which is the entry point for the unauthenticated PHP object injection RCE
+  (CVE-2026-137330, vBulletin2Shell). The exploit sends a single POST to
+  /ajax/render/contententry_editor with a serialized PHP gadget chain in the
+  attachment settings parameter. This rule fires on any POST to the endpoint
+  and is a triage/correlation signal only -- combine with body-content rules
+  or authentication state to confirm exploitation. Legitimate use of this
+  endpoint by authenticated editors exists.
+references:
+  - https://duartecsantos.github.io/posts/vbulletin2shell/
+  - https://thehackernews.com/2026/12/critical-vbulletin-flaw-gets-public.html
+  - https://www.vulncheck.com/advisories/vbulletin-before-6.2.2-patch-level-1-6.2.3-patch-level-1-and-6.2.4-patch-level-1-unauthenticated-rce-via-php-object-injection-vbulletin2shell
+  - https://forum.vbulletin.com/forum/vbulletin-announcements/vbulletin-announcements_aa/4513670-security-patch-released-for-self-hosted-vbulletin-6-2-4-6-2-3-and-6-2-2
+author: Actioner
+date: 2026/12/07
+tags:
+  - attack.t1190
+  - attack.t1059.004
+  - cve.2026.137330
+logsource:
+  category: webserver
+  service: access
+detection:
+  selection_path:
+    cs-uri-stem|contains: '/ajax/render/contententry_editor'
+    cs-method: 'POST'
+  condition: selection_path
+falsepositives:
+  - Authenticated vBulletin editors using the content entry editor for legitimate post editing
+  - Any POST to the content entry editor endpoint (this rule does not inspect request bodies)
+level: medium

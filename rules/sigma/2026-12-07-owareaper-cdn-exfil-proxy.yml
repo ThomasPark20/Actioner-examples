@@ -1,0 +1,29 @@
+title: OWAReaper CDN Proxy Exfiltration URI Pattern
+id: 7c4b2d83-f5e1-4a9b-b6d3-2e7f9c1a4b56
+status: experimental
+description: >
+  Detects HTTP requests matching OWAReaper's CDN-proxied exfiltration pattern where AES-CTR
+  encrypted data is encoded into URI paths under /assets/v1_ routed through legitimate CDN
+  image proxy services. Related to CVE-2026-145693 and CVE-2026-42897 exploitation by TA488.
+references:
+  - https://www.resecurity.com/blog/article/inside-owareaper-how-cve-2026-42897-enables-persistent-exchange-mailbox-compromise
+  - https://www.bleepingcomputer.com/news/security/russian-hackers-exploit-exchange-owa-zero-day-for-long-term-mailbox-access/
+author: Actioner
+date: 2026/12/07
+tags:
+  - attack.t1071.001
+  - attack.t1567
+logsource:
+  category: proxy
+detection:
+  selection_path:
+    c-uri|contains: '/assets/v1_'
+  selection_cdn:
+    c-uri|contains:
+      - 'images.weserv.nl'
+      - 'i3.wp.com'
+      - 'slack-imgs.com'
+  condition: selection_cdn and selection_path
+falsepositives:
+  - Legitimate use of CDN image proxy services with /assets/v1_ URI paths is rare but possible
+level: high

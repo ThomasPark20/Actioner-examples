@@ -1,0 +1,33 @@
+title: SoftwareOK Supply Chain - Native Backdoor Execution
+id: d5e8f1a3-6c4b-4d2e-a7f9-8b3c1e5d2a0f
+status: experimental
+description: Detects execution of native backdoor components (winhost.exe from Temp, backgroundTask.exe or backgroundTaskHost.exe from Users Public) and KKKD plugin host workers associated with the SoftwareOK supply chain attack.
+references:
+    - https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/
+author: Actioner
+date: 2026/12/07
+tags:
+    - attack.t1059.003
+    - attack.t1055
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_winhost:
+        Image|endswith: '\winhost.exe'
+        Image|contains: '\Temp\'
+    selection_backgroundtask:
+        Image|endswith:
+            - '\backgroundTask.exe'
+            - '\backgroundTaskHost.exe'
+        Image|contains: '\Users\Public\'
+    selection_kkkd:
+        Image|contains: 'KKKD.PluginHost.'
+    selection_kkkd_args:
+        CommandLine|contains|all:
+            - '--plugin-host'
+            - '--pipe'
+    condition: selection_winhost or selection_backgroundtask or selection_kkkd or selection_kkkd_args
+falsepositives:
+    - Legitimate software using KKKD.PluginHost naming convention is unlikely but possible
+level: high
