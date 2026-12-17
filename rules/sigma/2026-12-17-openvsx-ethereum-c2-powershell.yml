@@ -1,0 +1,31 @@
+title: Malicious Open VSX Extension - PowerShell JPEG Steganography Loader
+id: 2a1b3c4d-5e6f-7a8b-9c0d-e1f2a3b4c5d6
+status: experimental
+description: Detects PowerShell downloading a PNG/JPEG file from the vault88x domain and extracting embedded data using marker-based extraction, consistent with the Open VSX Solidity extension campaign's steganographic payload delivery.
+references:
+    - https://unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1059.001
+    - attack.t1027.003
+    - attack.t1140
+logsource:
+    category: ps_script
+    product: windows
+detection:
+    selection_domain:
+        ScriptBlockText|contains: 'secure-efficient2'
+    selection_markers:
+        ScriptBlockText|contains|all:
+            - 'IN-'
+            - '-in1'
+    selection_load:
+        ScriptBlockText|contains|all:
+            - 'AppDomain'
+            - 'Load'
+            - 'Fiber.Program'
+    condition: selection_domain or selection_markers or selection_load
+falsepositives:
+    - Legitimate use of AppDomain.Load with Fiber.Program namespace (highly unlikely)
+level: high

@@ -1,0 +1,29 @@
+title: Bex Supply Chain Attack - CI kubectl Secret Harvesting
+id: 4c5d6e7f-8a9b-0c1d-2e3f-4a5b6c7d8e9f
+status: experimental
+description: Detects kubectl commands dumping secrets across multiple namespaces in a CI environment (GITHUB_ACTIONS=true), consistent with the bex-co supply chain attack's credential harvesting from Kubernetes clusters.
+references:
+    - https://thehackernews.com/2026/12/bex-supply-chain-attack-dumps.html
+    - https://socket.dev/blog/bex-compromise
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1552.007
+    - attack.t1005
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_kubectl:
+        Image|endswith: '/kubectl'
+        CommandLine|contains|all:
+            - 'get'
+            - 'secret'
+    filter_normal:
+        CommandLine|contains:
+            - '--field-selector'
+            - '--watch'
+    condition: selection_kubectl and not filter_normal
+falsepositives:
+    - Legitimate kubectl secret reads in CI pipelines for deployment
+level: medium

@@ -1,0 +1,25 @@
+title: FortiWeb CVE-2026-142383 - Path Traversal Admin Account Creation
+id: 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
+status: experimental
+description: >
+    Detects HTTP POST requests to FortiWeb management API containing path traversal sequences
+    targeting the admin endpoint, consistent with exploitation of CVE-2026-142383 to create
+    backdoor administrator accounts.
+references:
+    - https://www.securityweek.com/recently-patched-fortiweb-vulnerability-comes-under-attack/
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-uri-query|contains|all:
+            - '/api/v2.0/'
+            - '..'
+        cs-method: 'POST'
+    condition: selection
+falsepositives:
+    - Legitimate FortiWeb API calls containing double dots in URI (unlikely)
+level: high

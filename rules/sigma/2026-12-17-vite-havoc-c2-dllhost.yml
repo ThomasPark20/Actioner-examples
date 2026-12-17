@@ -1,0 +1,22 @@
+title: Vite CVE-2026-140097 - Havoc C2 Process Hollowing into dllhost.exe
+id: 7f8a9b0c-1d2e-3f4a-5b6c-7d8e9f0a1b2c
+status: experimental
+description: Detects dllhost.exe making outbound network connections to the known Havoc C2 domain verify.windows-upgrade.app, indicating process hollowing used in the Vite exploitation campaign.
+references:
+    - https://thehackernews.com/2026/12/hackers-exploit-critical-vite-flaw-to.html
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1055.012
+    - attack.t1071.001
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        Image|endswith: '\dllhost.exe'
+        DestinationHostname|contains: 'windows-upgrade.app'
+    condition: selection
+falsepositives:
+    - None expected
+level: critical

@@ -1,0 +1,5 @@
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Vite CVE-2026-140097 Havoc C2 Domain (verify.windows-upgrade.app)"; flow:established,to_server; tls.sni; content:"verify.windows-upgrade.app"; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/hackers-exploit-critical-vite-flaw-to.html; metadata:author Actioner, created_at 2026-12-17; sid:2200301; rev:1;)
+
+alert http $HOME_NET any -> [167.254.242.39] any (msg:"Actioner - Vite CVE-2026-140097 Havoc C2 Staging IP Contact"; flow:established,to_server; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/hackers-exploit-critical-vite-flaw-to.html; metadata:author Actioner, created_at 2026-12-17; sid:2200302; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - Vite CVE-2026-140097 Havoc C2 Kubernetes API Mimicry Path"; flow:established,to_server; http.uri; content:"/api/v1/pods"; http.host; content:"windows-upgrade.app"; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/hackers-exploit-critical-vite-flaw-to.html; metadata:author Actioner, created_at 2026-12-17; sid:2200303; rev:1;)

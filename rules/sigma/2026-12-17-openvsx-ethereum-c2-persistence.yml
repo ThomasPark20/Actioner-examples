@@ -1,0 +1,22 @@
+title: Malicious Open VSX Solidity Extension - Registry Persistence via cscript
+id: 8f3a2e1d-4b5c-4d6e-9a7b-1c2d3e4f5a6b
+status: experimental
+description: Detects cscript.exe executing a JavaScript file from the C:\Users\Public\solidity\ directory, consistent with persistence established by malicious Open VSX Solidity extensions using Ethereum-based C2.
+references:
+    - https://unit42.paloaltonetworks.com/open-vsx-solidity-malware-ethereum/
+author: Actioner
+date: 2026/12/17
+tags:
+    - attack.t1547.001
+    - attack.t1059.007
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|endswith: '\cscript.exe'
+        CommandLine|contains: '\Users\Public\solidity\solidity-compiler.js'
+    condition: selection
+falsepositives:
+    - Legitimate Solidity development tooling using the same directory path (unlikely)
+level: high
