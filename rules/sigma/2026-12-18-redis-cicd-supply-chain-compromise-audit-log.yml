@@ -1,0 +1,32 @@
+title: Redis Supply Chain Attack Workflow Push in GitHub Audit Logs
+id: d4c89a62-1e57-4f0b-b823-7a6c5e3d9f18
+status: experimental
+description: >
+    Detects GitHub audit log entries indicating a push to a branch matching the pattern
+    used in the December 2026 Redis CI/CD supply chain attack. The attacker pushed
+    secret-dumping workflows from hijacked accounts to branches named
+    i27620-secret-audit-20261215 across nine Redis repositories.
+references:
+    - https://www.aikido.dev/blog/redis-github-accounts-compromised
+    - https://thehackernews.com/2026/12/two-redis-engineers-github-accounts.html
+author: Actioner
+date: 2026-12-18
+tags:
+    - attack.t1195.002
+    - attack.t1078
+logsource:
+    product: github
+    service: audit
+detection:
+    selection_branch:
+        ref|contains: 'i27620-secret-audit'
+    selection_workflow_path:
+        workflow_path|contains: 'i27620-secret-audit'
+    selection_commit_message:
+        commit_message|contains:
+            - 'i27620 secret audit probe'
+            - 'i27620 secret dump'
+    condition: 1 of selection_*
+falsepositives:
+    - Unlikely - the string i27620 is specific to this attack campaign
+level: critical

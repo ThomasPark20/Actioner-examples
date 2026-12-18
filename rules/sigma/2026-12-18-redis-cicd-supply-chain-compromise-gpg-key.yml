@@ -1,0 +1,30 @@
+title: Revoked Redis APT Signing Key Reference Detected
+id: b7e21d94-3f68-4c05-8a19-6d5e0f4b2c37
+status: experimental
+description: >
+    Detects command-line references to the revoked Redis APT signing key ID 5F4349D6BF53AA0C
+    or the old RPM key identifier bf53aa0c. Following the December 2026 Redis CI/CD supply
+    chain compromise, this key was rotated. Systems still trusting the old key may accept
+    packages signed by an attacker who obtained the private key material.
+references:
+    - https://www.aikido.dev/blog/redis-github-accounts-compromised
+    - https://phoenix.security/redis-ci-compromise-2026-12-github-actions-signing-key/
+author: Actioner
+date: 2026-12-18
+tags:
+    - attack.t1553.002
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_apt_key:
+        CommandLine|contains:
+            - '5F4349D6BF53AA0C'
+            - '5f4349d6bf53aa0c'
+    selection_rpm_key:
+        CommandLine|contains: 'gpg-pubkey-bf53aa0c'
+    condition: 1 of selection_*
+falsepositives:
+    - Administrators verifying or removing the revoked key as part of remediation
+level: high
