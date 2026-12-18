@@ -1,0 +1,28 @@
+title: Redis Supply Chain Attack Workflow File on Disk
+id: f1a53e08-7d94-4b2c-86e0-3c9a2f5d1b47
+status: experimental
+description: >
+    Detects the creation of GitHub Actions workflow files matching the naming
+    convention used in the December 2026 Redis CI/CD supply chain attack.
+    The attacker pushed workflow files named i27620-secret-audit.yml to
+    branches in nine Redis repositories to dump CI/CD secrets.
+references:
+    - https://www.aikido.dev/blog/redis-github-accounts-compromised
+    - https://phoenix.security/redis-ci-compromise-2026-12-github-actions-signing-key/
+author: Actioner
+date: 2026-12-18
+tags:
+    - attack.t1195.002
+    - attack.t1552.001
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection_workflow_name:
+        TargetFilename|contains: 'i27620-secret-audit'
+    selection_dump_file:
+        TargetFilename|contains: 'i27620-secret-dump'
+    condition: 1 of selection_*
+falsepositives:
+    - Unlikely - the string i27620 is specific to this attack campaign
+level: critical

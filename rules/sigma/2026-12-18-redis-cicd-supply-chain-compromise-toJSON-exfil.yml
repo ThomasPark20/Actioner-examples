@@ -1,0 +1,39 @@
+title: GitHub Actions Workflow Secret Exfiltration via toJSON and Hex Encoding
+id: 8a3f5c71-e2d4-4b96-a1f8-9c7e3d2b6a05
+status: experimental
+description: >
+    Detects execution of commands consistent with the Redis CI/CD supply chain attack pattern,
+    where GitHub Actions workflows dump all available secrets using toJSON(secrets) and encode
+    them with hex (od) or base64 to bypass GitHub's exact-match log masking. This targets
+    CI/CD runner process telemetry.
+references:
+    - https://www.aikido.dev/blog/redis-github-accounts-compromised
+    - https://phoenix.security/redis-ci-compromise-2026-12-github-actions-signing-key/
+author: Actioner
+date: 2026-12-18
+tags:
+    - attack.t1552.001
+    - attack.t1027
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_hex_dump:
+        CommandLine|contains|all:
+            - 'od'
+            - '-An'
+            - '-tx1'
+    selection_base64_encode:
+        CommandLine|contains|all:
+            - 'base64'
+            - '-w0'
+    selection_marker:
+        CommandLine|contains:
+            - 'I27620B_'
+            - 'I27620E_'
+            - 'i27620-secret-dump'
+            - 'i27620-secret-audit'
+    condition: selection_marker
+falsepositives:
+    - Unlikely - the i27620 strings are specific to this attack campaign
+level: high
