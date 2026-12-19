@@ -1,0 +1,29 @@
+title: SUOMIRAT Loader Execution via Embarcadero Binary
+id: 7b3c8d2e-4f1a-5e6b-9c0d-a2b3e4f5d6c7
+status: experimental
+description: >
+    Detects execution of the renamed Embarcadero host binary (vclreg.exe) with the -q flag
+    loading a SUOMIRAT module (vclx370 or vclimg370), consistent with REF1732 campaign delivery.
+references:
+    - https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke
+author: Actioner
+date: 2026/12/19
+tags:
+    - attack.t1218
+    - attack.t1055
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_binary:
+        Image|endswith: '\vclreg.exe'
+    selection_args:
+        CommandLine|contains: '-q'
+    selection_module:
+        CommandLine|contains:
+            - 'vclx370'
+            - 'vclimg370'
+    condition: selection_binary and selection_args and selection_module
+falsepositives:
+    - Legitimate Embarcadero Delphi development tools using vclreg.exe
+level: high

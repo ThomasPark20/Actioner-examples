@@ -1,0 +1,3 @@
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - SUOMIRAT C2 Beacon Handshake URI"; flow:established, to_server; http_uri; content:"/agent/v2/handshake", fast_pattern; classtype:trojan-activity; reference:url,www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke; metadata:author Actioner, created 2026-12-19; sid:2100001; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - SUOMIRAT C2 Beacon Tasking URI"; flow:established, to_server; http_uri; content:"/agent/v2/beacon", fast_pattern; classtype:trojan-activity; reference:url,www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke; metadata:author Actioner, created 2026-12-19; sid:2100002; rev:1;)

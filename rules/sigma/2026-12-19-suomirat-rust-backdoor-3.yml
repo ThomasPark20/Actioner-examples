@@ -1,0 +1,30 @@
+title: SUOMIRAT Artifact File Creation in Themes Directory
+id: 2d3e4f5a-6b7c-8d9e-0f1a-2b3c4d5e6f7a
+status: experimental
+description: >
+    Detects creation of SUOMIRAT-associated files (vclreg.exe, vclx370.bpl, vclx370.dat,
+    vclimg370.bpl, ThemeCache.cmd) in the Windows Themes directory (REF1732).
+references:
+    - https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke
+author: Actioner
+date: 2026/12/19
+tags:
+    - attack.t1105
+    - attack.t1036
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_path:
+        TargetFilename|contains: '\Microsoft\Windows\Themes\'
+    selection_files:
+        TargetFilename|endswith:
+            - '\vclreg.exe'
+            - '\vclx370.bpl'
+            - '\vclx370.dat'
+            - '\vclimg370.bpl'
+            - '\ThemeCache.cmd'
+    condition: selection_path and selection_files
+falsepositives:
+    - Unlikely; these filenames in the Themes directory are specific to SUOMIRAT
+level: high
