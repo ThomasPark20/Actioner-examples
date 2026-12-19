@@ -1,0 +1,34 @@
+title: VMware vCenter Sendmail Command Injection (CVE-2026-149566)
+id: 4a9c3e7b-1d5f-8b2a-6c0e-9f4d2a7b5e1c
+status: experimental
+description: >
+    Detects potential exploitation of CVE-2026-149566, an authenticated command
+    injection in the vCenter sendmail functionality. An attacker with admin
+    access and network connectivity to vCenter can inject commands through
+    the sendmail interface to execute arbitrary commands on the vCenter server.
+references:
+    - https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937
+    - https://thehackernews.com/2026/12/four-critical-vmware-flaws-could-enable.html
+author: Actioner
+date: 2026/12/19
+tags:
+    - attack.t1059.004
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_sendmail:
+        Image|endswith:
+            - '/sendmail'
+    selection_parent:
+        ParentImage|contains: 'vpxd'
+    selection_injection:
+        CommandLine|contains:
+            - ';'
+            - '|'
+            - '`'
+            - '$('
+    condition: selection_sendmail and selection_parent and selection_injection
+falsepositives:
+    - Legitimate vCenter email notifications with unusual characters in email addresses
+level: high

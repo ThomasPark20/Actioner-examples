@@ -1,0 +1,11 @@
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - SUOMIRAT C2 Beacon Handshake URI Pattern"; flow:established,to_server; http.uri; content:"/agent/v2/handshake"; fast_pattern; classtype:trojan-activity; reference:url,www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke; metadata:author Actioner, created_at 2026-12-19; sid:2200001; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - SUOMIRAT C2 Beacon Tasking URI Pattern"; flow:established,to_server; http.uri; content:"/agent/v2/beacon"; fast_pattern; classtype:trojan-activity; reference:url,www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke; metadata:author Actioner, created_at 2026-12-19; sid:2200002; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - SUOMIRAT Known C2 Domain cdnbox7258.com"; flow:to_server; dns.query; content:"cdnbox7258.com"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke; metadata:author Actioner, created_at 2026-12-19; sid:2200003; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - SUOMIRAT Known C2 Domain syncjob4080.com"; flow:to_server; dns.query; content:"syncjob4080.com"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke; metadata:author Actioner, created_at 2026-12-19; sid:2200004; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - SUOMIRAT Known C2 Domain webupdate6281.net"; flow:to_server; dns.query; content:"webupdate6281.net"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke; metadata:author Actioner, created_at 2026-12-19; sid:2200005; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - SUOMIRAT Known C2 Domain authmail8781.net"; flow:to_server; dns.query; content:"authmail8781.net"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke; metadata:author Actioner, created_at 2026-12-19; sid:2200006; rev:1;)
