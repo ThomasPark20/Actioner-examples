@@ -1,0 +1,40 @@
+title: VMware vCenter API Gateway SSRF Attempt (CVE-2026-149567)
+id: 2e8b5c1a-4d6f-7a3e-9b0c-5f2d8e1a4c7b
+status: experimental
+description: >
+    Detects potential server-side request forgery attempts against the vCenter
+    API Gateway (CVE-2026-149567). An unauthenticated attacker with network
+    access to vCenter can abuse the API Gateway to reach internal services.
+    This rule looks for unusual internal network requests originating from
+    the vCenter API Gateway process.
+references:
+    - https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39937
+    - https://thehackernews.com/2026/12/four-critical-vmware-flaws-could-enable.html
+author: Actioner
+date: 2026/12/19
+tags:
+    - attack.t1190
+logsource:
+    category: proxy
+detection:
+    selection_target:
+        cs-host|contains:
+            - 'vcenter'
+            - 'vsphere'
+    selection_path:
+        cs-uri-stem|contains:
+            - '/api/'
+            - '/rest/'
+    selection_ssrf_indicators:
+        cs-uri-query|contains:
+            - '127.0.0.1'
+            - 'localhost'
+            - '0.0.0.0'
+            - '169.254.169.254'
+            - '[::]'
+            - '0x7f'
+    condition: selection_target and selection_path and selection_ssrf_indicators
+falsepositives:
+    - Internal monitoring tools querying vCenter API with localhost references
+    - Health-check or service-discovery probes from internal tooling
+level: medium

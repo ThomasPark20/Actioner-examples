@@ -1,0 +1,28 @@
+title: SUOMIRAT Persistence via ThemeCache Registry Run Key
+id: 9a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
+status: experimental
+description: >
+    Detects creation of the ThemeCache registry Run value pointing to a .cmd file
+    in the Windows Themes directory, used by SUOMIRAT for persistence (REF1732).
+references:
+    - https://www.elastic.co/security-labs/threat-command/suomirat-rust-backdoor-clickfix-kongtuke
+author: Actioner
+date: 2026/12/19
+tags:
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection_key:
+        TargetObject|contains: '\Software\Microsoft\Windows\CurrentVersion\Run'
+    selection_value:
+        TargetObject|endswith: '\ThemeCache'
+    selection_data:
+        Details|contains:
+            - '\Microsoft\Windows\Themes\'
+            - 'ThemeCache.cmd'
+    condition: selection_key and selection_value and selection_data
+falsepositives:
+    - Unlikely; ThemeCache is not a standard Windows Run value
+level: high
