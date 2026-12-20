@@ -1,0 +1,26 @@
+title: RandApp Campaign - Check System Updates Scheduled Task
+id: a7b2d4e6-1c3f-5a8b-9d0e-2f4a6b8c1d3e
+status: experimental
+description: Detects creation of the Check System Updates scheduled task that executes DataExchangeHost.exe from ProgramData, used by the RandApp campaign for persistence on Windows.
+references:
+    - https://www.iru.com/blog/randapp-iranian-espionage-campaign
+author: Actioner Detection Engineering
+date: 2026-12-20
+tags:
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains|all:
+            - 'Check System Updates'
+            - 'DataExchangeHost'
+    selection_taskrun:
+        Image|endswith: '\DataExchangeHost.exe'
+        Image|contains: '\ProgramData\'
+    condition: selection_schtasks or selection_taskrun
+falsepositives:
+    - Legitimate DataExchangeHost.exe running from System32
+level: high
