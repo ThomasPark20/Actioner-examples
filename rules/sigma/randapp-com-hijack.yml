@@ -1,0 +1,22 @@
+title: RandApp Campaign - COM Hijack Persistence via Certificate Services CLSID
+id: f8a3c1d2-9b4e-4f7a-8c6d-5e2a1b3d4f9e
+status: experimental
+description: Detects modification of the Certificate Services Client task handler CLSID to point to comdll.dll in ProgramData, a persistence technique used by the RandApp/DotNetAgent campaign.
+references:
+    - https://www.iru.com/blog/randapp-iranian-espionage-campaign
+author: Actioner Detection Engineering
+date: 2026-12-20
+tags:
+    - attack.t1546.015
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|contains: '{58FB76B9-AC85-4E55-AC04-427593B1D060}'
+        TargetObject|endswith: '\InprocServer32'
+        Details|contains: '\ProgramData\comdll.dll'
+    condition: selection
+falsepositives:
+    - Unlikely; this CLSID is specific to dimsjob.dll
+level: high

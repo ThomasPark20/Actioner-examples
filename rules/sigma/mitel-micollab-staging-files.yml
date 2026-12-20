@@ -1,0 +1,27 @@
+title: Mitel MiCollab Exploitation Staging Files
+id: c3d4e5f6-a7b8-9012-cdef-123456789012
+status: experimental
+description: >
+    Detects creation of files associated with observed MiCollab exploitation
+    staging, specifically /tmp/r2.sh (second-stage script) and files under
+    /tmp/h/tmpimp/ (toolkit staging directory), as reported by Lupovis in
+    December 2026 MiCollab AWV exploitation campaigns.
+references:
+    - https://thehackernews.com/2026/12/mitel-issues-revised-micollab-hardening.html
+    - https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015
+author: Actioner
+date: 2026/12/20
+tags:
+    - attack.t1105
+logsource:
+    product: linux
+    category: file_event
+detection:
+    selection_r2:
+        TargetFilename: '/tmp/r2.sh'
+    selection_tmpimp:
+        TargetFilename|startswith: '/tmp/h/tmpimp/'
+    condition: selection_r2 or selection_tmpimp
+falsepositives:
+    - Unlikely in production MiCollab environments
+level: high

@@ -1,0 +1,22 @@
+title: RandApp Campaign - macOS LaunchAgent Persistence
+id: d4e6f8a1-3b5c-7d9e-1f2a-4b6c8d0e2f3a
+status: experimental
+description: Detects creation of the com.updatechecker.myrandapp LaunchAgent plist or the updatecheckerApp directory used by the RandApp/DotNetAgent macOS backdoor.
+references:
+    - https://www.iru.com/blog/randapp-iranian-espionage-campaign
+author: Actioner Detection Engineering
+date: 2026-12-20
+tags:
+    - attack.t1543.001
+logsource:
+    category: file_event
+    product: macos
+detection:
+    selection_plist:
+        TargetFilename|endswith: '/com.updatechecker.myrandapp.plist'
+    selection_binary:
+        TargetFilename|contains: '/updatecheckerApp/myrandapp'
+    condition: selection_plist or selection_binary
+falsepositives:
+    - Unlikely
+level: high
