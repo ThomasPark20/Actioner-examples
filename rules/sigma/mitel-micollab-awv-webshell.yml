@@ -1,0 +1,33 @@
+title: Mitel MiCollab AWV Web Shell in Slides Directory
+id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+status: experimental
+description: >
+    Detects creation of suspicious script or web shell files (.php, .sh)
+    under the MiCollab AWV slides directory /home/e-smith/awc/slides/,
+    consistent with post-exploitation activity observed in CVE-2026-146888 and
+    CVE-2026-155111 exploitation campaigns targeting MiCollab AWV. Threat
+    actors upload web shells to this directory via path traversal from the
+    conference scheduling upload endpoint.
+references:
+    - https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0015
+    - https://thehackernews.com/2026/12/mitel-issues-revised-micollab-hardening.html
+    - https://thehackernews.com/2026/12/hackers-exploit-eight-mitel-micollab.html
+author: Actioner
+date: 2026/12/20
+tags:
+    - attack.t1505.003
+    - attack.t1190
+logsource:
+    product: linux
+    category: file_event
+detection:
+    selection_path:
+        TargetFilename|startswith: '/home/e-smith/awc/slides/'
+    selection_ext:
+        TargetFilename|endswith:
+            - '.php'
+            - '.sh'
+    condition: selection_path and selection_ext
+falsepositives:
+    - Legitimate MiCollab conference slide uploads (verify file content and origin)
+level: high
