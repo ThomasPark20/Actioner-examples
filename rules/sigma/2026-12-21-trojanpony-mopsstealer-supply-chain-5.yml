@@ -1,0 +1,27 @@
+title: InstallFix Scheduled Task Persistence via Headless Conhost and PowerShell from ProgramData
+id: d3a7e5fb-4caa-4d8a-be9f-5b3c7a1d4e6f
+status: experimental
+description: Detects the InstallFix persistence mechanism where a scheduled task launches conhost.exe with --headless flag, which spawns cmd.exe to run a PowerShell script from C:\ProgramData. This scheduled task executes every minute.
+references:
+    - https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning
+    - https://cybersecuritynews.com/installfix-campaign/
+author: Actioner
+date: 2026/12/21
+tags:
+    - attack.t1053.005
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentCommandLine|contains|all:
+            - 'conhost'
+            - '--headless'
+        CommandLine|contains|all:
+            - 'powershell'
+            - 'ProgramData'
+    condition: selection
+falsepositives:
+    - Unusual; conhost.exe with --headless launching PowerShell from ProgramData is not expected in normal operations
+level: medium

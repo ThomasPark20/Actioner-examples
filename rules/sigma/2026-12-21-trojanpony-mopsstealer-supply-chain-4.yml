@@ -1,0 +1,35 @@
+title: InstallFix Campaign PowerShell Loader via IRM to Known Malicious Domain
+id: c2f6d4ea-3b9a-4c7f-ad8e-4a2b6f9c3e5d
+status: experimental
+description: Detects PowerShell Invoke-RestMethod (irm) calls to domains associated with the InstallFix campaign, which delivers infostealers through fake AI tool installation pages via Bing SEO poisoning.
+references:
+    - https://pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning
+    - https://cybersecuritynews.com/installfix-campaign/
+    - https://gbhackers.com/fake-ai-installation-pages/
+author: Actioner
+date: 2026/12/21
+tags:
+    - attack.t1059.001
+    - attack.t1204.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_irm:
+        CommandLine|contains: 'irm'
+    selection_domains:
+        CommandLine|contains:
+            - 'flicknr4.com'
+            - 'code-installer.com'
+            - 'setup-hermes.com'
+            - 'codex-console.com'
+            - 'use-gemini.com'
+            - 'install-qwen.com'
+            - 'install-opencode.com'
+            - 'mile9376.com'
+            - 'claude-setup.com'
+            - 'claude-install.com'
+    condition: selection_irm and selection_domains
+falsepositives:
+    - Unlikely given the specificity of the malicious domains
+level: critical

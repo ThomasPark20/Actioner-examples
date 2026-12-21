@@ -1,0 +1,35 @@
+# Snort rules for TrojanPony/MopsStealer + InstallFix Campaign
+# Author: Actioner | Date: 2026-12-21
+
+# MopsStealer C2 domain - mopsikimilie.cc DNS lookup
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - MopsStealer C2 DNS Lookup mopsikimilie.cc"; content:"|01 00 00 01 00 00 00 00 00 00|"; depth:10; offset:2; content:"|0C|mopsikimilie|02|cc|00|"; nocase; sid:2100001; rev:1; classtype:trojan-activity; reference:url,intel.threadlinqs.com/threat/TL-2026-7087;)
+
+# MopsStealer C2 domain - mopsteam.cc DNS lookup
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - MopsStealer C2 DNS Lookup mopsteam.cc"; content:"|01 00 00 01 00 00 00 00 00 00|"; depth:10; offset:2; content:"|08|mopsteam|02|cc|00|"; nocase; sid:2100002; rev:1; classtype:trojan-activity; reference:url,intel.threadlinqs.com/threat/TL-2026-7087;)
+
+# MopsStealer C2 domain - moooooooooooops.cv DNS lookup
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - MopsStealer C2 DNS Lookup moooooooooooops.cv"; content:"|01 00 00 01 00 00 00 00 00 00|"; depth:10; offset:2; content:"|0F|moooooooooooops|02|cv|00|"; nocase; sid:2100003; rev:1; classtype:trojan-activity; reference:url,intel.threadlinqs.com/threat/TL-2026-7087;)
+
+# InstallFix C2 domain - flicknr4.com DNS lookup
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - InstallFix C2 DNS Lookup flicknr4.com"; content:"|01 00 00 01 00 00 00 00 00 00|"; depth:10; offset:2; content:"|08|flicknr4|03|com|00|"; nocase; sid:2100004; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning;)
+
+# InstallFix C2 domain - mile9376.com DNS lookup
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - InstallFix C2 DNS Lookup mile9376.com"; content:"|01 00 00 01 00 00 00 00 00 00|"; depth:10; offset:2; content:"|08|mile9376|03|com|00|"; nocase; sid:2100005; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning;)
+
+# InstallFix infostealer registration URL pattern
+alert tcp $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - InstallFix Infostealer Registration URL Pattern dIG1bXo3"; flow:to_server,established; content:"/take/dIG1bXo3/"; nocase; sid:2100006; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning;)
+
+# InstallFix stolen data upload URL pattern
+alert tcp $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - InstallFix Stolen Data Upload URL Pattern dIG1bXo3"; flow:to_server,established; content:"/process/dIG1bXo3/"; nocase; sid:2100007; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning;)
+
+# InstallFix browser key theft gate init URL pattern
+alert tcp $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - InstallFix Browser Key Theft Gate Init 121d2ed8"; flow:to_server,established; content:"/gate/init/121d2ed8/"; nocase; sid:2100008; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning;)
+
+# InstallFix scheduled task script download URL pattern
+alert tcp $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - InstallFix Scheduled Task Script Download gate auto 121d2ed8"; flow:to_server,established; content:"/gate/auto/121d2ed8/"; nocase; sid:2100009; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning;)
+
+# MopsStealer HTTP tasking on TCP 408
+alert tcp $HOME_NET any -> $EXTERNAL_NET 408 (msg:"Actioner - MopsStealer HTTP Tasking on TCP 408"; flow:to_server,established; content:"GET /task/"; depth:10; sid:2100010; rev:1; classtype:trojan-activity; reference:url,intel.threadlinqs.com/threat/TL-2026-7087;)
+
+# InstallFix fake code-installer.com lure domain
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - InstallFix Lure Domain code-installer.com DNS Lookup"; content:"|01 00 00 01 00 00 00 00 00 00|"; depth:10; offset:2; content:"|0E|code-installer|03|com|00|"; nocase; sid:2100011; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning;)
