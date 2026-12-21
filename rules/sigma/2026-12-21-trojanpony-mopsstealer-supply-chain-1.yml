@@ -1,0 +1,24 @@
+title: MopsStealer RuntimeBroker.exe Persistence in ProgramData
+id: 7c3e8a1f-4b2d-4e9a-b6f1-8d2c5a3e7f90
+status: experimental
+description: Detects execution of RuntimeBroker.exe from the non-standard path C:\ProgramData\Windows\Microsoft\, which is the known persistence location for MopsStealer dropped by the TrojanPony campaign. The legitimate RuntimeBroker.exe resides in System32.
+references:
+    - https://cybersecuritynews.com/password-stealing-malware-fake/
+    - https://gbhackers.com/fake-ai-coding-skills/
+    - https://intel.threadlinqs.com/threat/TL-2026-7087
+author: Actioner
+date: 2026/12/21
+tags:
+    - attack.t1036.005
+    - attack.t1053.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        Image|endswith: '\RuntimeBroker.exe'
+        Image|contains: '\ProgramData\Windows\Microsoft\'
+    condition: selection
+falsepositives:
+    - Unlikely, as the legitimate RuntimeBroker.exe is located in System32
+level: high

@@ -1,0 +1,98 @@
+# <!-- revision: removed generic logon-script arm; added filter for legitimate SecurityHealthSystray.exe path; downgraded to medium per critic -->
+title: CryRaster - CryBound RAT Persistence via SecurityHealthSystray Run Key
+id: 7a3e2f1c-8d4b-4e9a-b6c3-5f2a1d8e7b04
+status: experimental
+description: Detects the CryBound RAT creating a registry Run key named SecurityHealthSystray pointing to a non-standard binary, as observed in the CryRaster npm supply chain attack (December 2026).
+references:
+    - https://safedep.io/blog/raster-svg-npm-svg-dropper
+    - https://gbhackers.com/malicious-npm-svg-image/
+author: Actioner
+date: 2026/12/21
+tags:
+    - attack.t1547.001
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection_run_key:
+        TargetObject|endswith: '\Software\Microsoft\Windows\CurrentVersion\Run\SecurityHealthSystray'
+    filter_legitimate:
+        Details|contains: 'C:\Windows\System32\SecurityHealthSystray.exe'
+    condition: selection_run_key and not filter_legitimate
+falsepositives:
+    - Custom installations of Windows Security Health with a non-standard binary path
+level: medium
+---
+title: CryRaster - CryBound RAT Host Artifacts File Creation
+id: 9c5d1e3a-4f7b-4a82-b1d6-8e3c2f9a5d07
+status: experimental
+description: Detects creation of CryBound RAT identity file xd.txt in the Windows Crypto Keys directory or the proxy advapi32.dll dropped in the Windows Caches directory, as seen in the CryRaster campaign.
+references:
+    - https://safedep.io/blog/raster-svg-npm-svg-dropper
+    - https://gbhackers.com/malicious-npm-svg-image/
+author: Actioner
+date: 2026/12/21
+tags:
+    - attack.t1574.002
+    - attack.t1036.005
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_identity_file:
+        TargetFilename|endswith: '\Microsoft\Crypto\Keys\xd.txt'
+    selection_fake_advapi32:
+        TargetFilename|endswith: '\Microsoft\Windows\Caches\advapi32.dll'
+    selection_orig_advapi32:
+        TargetFilename|endswith: '\Microsoft\Windows\Caches\advapi32_orig.dll'
+    condition: selection_identity_file or selection_fake_advapi32 or selection_orig_advapi32
+falsepositives:
+    - Unlikely in legitimate environments
+level: high
+---
+# <!-- revision: renamed; mutex detection not present in rule -->
+title: CryRaster - CryBound RAT Named Pipe Creation
+id: b2f8d4e6-1a3c-4b7d-9e5f-6c8a2d4b1e03
+status: experimental
+description: Detects creation of the CryBound RAT named pipes cry_inject_ and cvh_, indicators of the CryRaster npm supply chain attack.
+references:
+    - https://safedep.io/blog/raster-svg-npm-svg-dropper
+    - https://gbhackers.com/malicious-npm-svg-image/
+author: Actioner
+date: 2026/12/21
+tags:
+    - attack.t1055
+logsource:
+    category: pipe_created
+    product: windows
+detection:
+    selection_cry_inject:
+        PipeName|startswith: '\cry_inject_'
+    selection_cvh:
+        PipeName|startswith: '\cvh_'
+    condition: selection_cry_inject or selection_cvh
+falsepositives:
+    - Unknown
+level: high
+---
+# <!-- revision: removed non-standard cs-header arm; X-Agent covered by Snort/Suricata -->
+title: CryRaster - CryBound RAT C2 Communication via HTTP Headers
+id: d4a1b7c3-6e2f-4d8a-a3b5-9f1c8e5d2a06
+status: experimental
+description: Detects HTTP requests with the CryTunnel/1.0 user agent, characteristic of the CryBound RAT proxy relay used in the CryRaster campaign.
+references:
+    - https://safedep.io/blog/raster-svg-npm-svg-dropper
+    - https://gbhackers.com/malicious-npm-svg-image/
+author: Actioner
+date: 2026/12/21
+tags:
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_agent_header:
+        c-useragent: 'CryTunnel/1.0'
+    condition: selection_agent_header
+falsepositives:
+    - Unknown
+level: high

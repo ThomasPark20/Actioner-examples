@@ -1,0 +1,41 @@
+# Suricata rules for TrojanPony/MopsStealer + InstallFix Campaign
+# Author: Actioner | Date: 2026-12-21
+
+# InstallFix C2 - flicknr4.com DNS lookup
+alert dns $HOME_NET any -> any any (msg:"Actioner - InstallFix C2 DNS Lookup flicknr4.com"; dns.query; content:"flicknr4.com"; nocase; sid:2200001; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)
+
+# InstallFix C2 - mile9376.com DNS lookup
+alert dns $HOME_NET any -> any any (msg:"Actioner - InstallFix C2 DNS Lookup mile9376.com"; dns.query; content:"mile9376.com"; nocase; sid:2200002; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)
+
+# MopsStealer C2 - mopsikimilie.cc DNS lookup
+alert dns $HOME_NET any -> any any (msg:"Actioner - MopsStealer C2 DNS Lookup mopsikimilie.cc"; dns.query; content:"mopsikimilie.cc"; nocase; sid:2200003; rev:1; classtype:trojan-activity; reference:url,intel.threadlinqs.com/threat/TL-2026-7087; metadata: author Actioner, created_at 2026-12-21;)
+
+# MopsStealer C2 - mopsteam.cc DNS lookup
+alert dns $HOME_NET any -> any any (msg:"Actioner - MopsStealer C2 DNS Lookup mopsteam.cc"; dns.query; content:"mopsteam.cc"; nocase; sid:2200004; rev:1; classtype:trojan-activity; reference:url,intel.threadlinqs.com/threat/TL-2026-7087; metadata: author Actioner, created_at 2026-12-21;)
+
+# MopsStealer C2 - moooooooooooops.cv DNS lookup
+alert dns $HOME_NET any -> any any (msg:"Actioner - MopsStealer C2 DNS Lookup moooooooooooops.cv"; dns.query; content:"moooooooooooops.cv"; nocase; sid:2200005; rev:1; classtype:trojan-activity; reference:url,intel.threadlinqs.com/threat/TL-2026-7087; metadata: author Actioner, created_at 2026-12-21;)
+
+# InstallFix infostealer registration URL pattern
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - InstallFix Infostealer Registration URL dIG1bXo3"; flow:to_server,established; http.uri; content:"/take/dIG1bXo3/"; sid:2200006; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)
+
+# InstallFix stolen data upload URL pattern
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - InstallFix Stolen Data Upload URL dIG1bXo3"; flow:to_server,established; http.uri; content:"/process/dIG1bXo3/"; sid:2200007; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)
+
+# InstallFix browser key theft gate init pattern
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - InstallFix Browser Key Theft Gate Init 121d2ed8"; flow:to_server,established; http.uri; content:"/gate/init/121d2ed8/"; sid:2200008; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)
+
+# InstallFix scheduled task script download pattern
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - InstallFix Scheduled Task Script Download gate auto 121d2ed8"; flow:to_server,established; http.uri; content:"/gate/auto/121d2ed8/"; sid:2200009; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)
+
+# MopsStealer HTTP tasking on TCP 408
+alert http $HOME_NET any -> $EXTERNAL_NET 408 (msg:"Actioner - MopsStealer HTTP Tasking on Non-Standard Port 408"; flow:to_server,established; http.uri; content:"/task/"; startswith; sid:2200010; rev:1; classtype:trojan-activity; reference:url,intel.threadlinqs.com/threat/TL-2026-7087; metadata: author Actioner, created_at 2026-12-21;)
+
+# InstallFix lure domain - code-installer.com DNS
+alert dns $HOME_NET any -> any any (msg:"Actioner - InstallFix Lure Domain code-installer.com DNS Lookup"; dns.query; content:"code-installer.com"; nocase; sid:2200011; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)
+
+# InstallFix lure domain - setup-hermes.com DNS
+alert dns $HOME_NET any -> any any (msg:"Actioner - InstallFix Lure Domain setup-hermes.com DNS Lookup"; dns.query; content:"setup-hermes.com"; nocase; sid:2200012; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)
+
+# InstallFix lure domain - codex-console.com DNS
+alert dns $HOME_NET any -> any any (msg:"Actioner - InstallFix Lure Domain codex-console.com DNS Lookup"; dns.query; content:"codex-console.com"; nocase; sid:2200013; rev:1; classtype:trojan-activity; reference:url,pushsecurity.com/blog/installfix-campaign-teardown-fake-install-pages-bing-seo-poisoning; metadata: author Actioner, created_at 2026-12-21;)

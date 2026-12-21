@@ -1,0 +1,27 @@
+title: MopsStealer DLL Sideloading via Notepad++ Updater GUP.exe Outside Program Files
+id: a9d4f2e8-1c7b-4a3e-8d5f-6b9e2c1a4d8f
+status: experimental
+description: Detects execution of GUP.exe (Notepad++ updater, OriginalFileName) from outside its legitimate Program Files location, indicating potential DLL sideloading by the TrojanPony campaign. The campaign bundles a renamed signed GUP.exe with a malicious libcurl.dll in AI coding skill folders.
+references:
+    - https://cybersecuritynews.com/password-stealing-malware-fake/
+    - https://gbhackers.com/fake-ai-coding-skills/
+    - https://intel.threadlinqs.com/threat/TL-2026-7087
+author: Actioner
+date: 2026/12/21
+tags:
+    - attack.t1574.002
+    - attack.t1195.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        OriginalFileName: 'GUP.exe'
+    filter_legit:
+        Image|contains:
+            - '\Program Files\Notepad++\'
+            - '\Program Files (x86)\Notepad++\'
+    condition: selection and not filter_legit
+falsepositives:
+    - Portable Notepad++ installations run from non-standard paths
+level: medium
