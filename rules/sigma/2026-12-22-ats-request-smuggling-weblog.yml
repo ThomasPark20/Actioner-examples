@@ -1,0 +1,21 @@
+title: Apache Traffic Server Request Smuggling - Duplicate Transfer-Encoding in Web Logs
+id: 4c7e9a2d-b815-4f63-a930-d6e8c1f43b72
+status: experimental
+description: Detects HTTP requests with duplicate Transfer-Encoding headers in web server logs, indicating possible request smuggling attempts targeting CVE-2026-150577 in Apache Traffic Server
+references:
+    - https://thehackernews.com/2026/12/apache-traffic-server-patches-39.html
+    - https://blog.ostorlab.co/apache-traffic-server-request-smuggling-cve-2026-150536.html
+author: Actioner
+date: 2026/12/22
+tags:
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-uri|contains: 'Transfer-Encoding'
+    condition: selection
+falsepositives:
+    - Web application firewalls that log rejected headers
+    - Legitimate proxy configurations that forward Transfer-Encoding in URL parameters
+level: medium

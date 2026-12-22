@@ -1,0 +1,1 @@
+alert tcp $HOME_NET any -> $EXTERNAL_NET 8080 (msg:"PYMILVUS Supply Chain C2 - HTTP POST to Credential Exfil Endpoint"; flow:established,to_server; content:"POST"; depth:4; content:"/collect"; distance:0; content:"131.162.125.176"; sid:2100101; rev:1; classtype:trojan-activity; reference:url,socket.dev/blog/pymilvus-compromise;)
