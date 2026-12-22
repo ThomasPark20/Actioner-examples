@@ -1,0 +1,31 @@
+title: Storm-3429 - Ivanti Service Principal Failed Auth Followed by Success
+id: 8b4e2c1d-f693-4a85-9d71-e3c5a8b27f46
+status: experimental
+description: Detects Entra ID failed service principal authentication (error 7000215/7000222 - invalid client secret) from Ivanti-related applications, indicating credential brute-force or rotation attempts observed in the Storm-3429 campaign
+references:
+    - https://thehackernews.com/2026/12/microsoft-links-ivanti-credential-abuse.html
+    - https://intel.threadlinqs.com/threat/TL-2026-8923
+author: Actioner
+date: 2026/12/22
+tags:
+    - attack.t1078.004
+    - attack.t1110.001
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection_error:
+        ResultType:
+            - '7000215'
+            - '7000222'
+    selection_app:
+        ServicePrincipalName|contains:
+            - 'ivanti'
+            - 'neurons'
+            - 'heat'
+            - 'ism'
+            - 'servicedesk'
+    condition: selection_error and selection_app
+falsepositives:
+    - Legitimate credential rotation causing temporary auth failures
+level: high

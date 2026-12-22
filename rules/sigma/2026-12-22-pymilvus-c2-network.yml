@@ -1,0 +1,23 @@
+title: PyMilvus Supply Chain - Outbound Connection to C2 IP
+id: 7a3e1b4c-9f82-4d56-a1e3-c8b7d2f54901
+status: experimental
+description: Detects outbound network connections to the C2 IP address used by the malicious pymilvus 3.0.6 credential stealer
+references:
+    - https://socket.dev/blog/pymilvus-compromise
+    - https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer
+author: Actioner
+date: 2026/12/22
+tags:
+    - attack.t1041
+    - attack.t1195.002
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        DestinationIp: '131.162.125.176'
+        DestinationPort: 8080
+    condition: selection
+falsepositives:
+    - Legitimate traffic to this IP address (unlikely given it is a known C2 endpoint)
+level: high
