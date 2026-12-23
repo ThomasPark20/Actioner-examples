@@ -1,0 +1,196 @@
+# QuickFetch Supply Chain Card Skimmer - Sigma Detection Rules
+# Author: Actioner | Date: 2026-12-23 | Version: 1.0 FINAL
+# Reference: https://sansec.io/research/quickfetch-supply-chain-attacks
+---
+title: DNS Query to Known QuickFetch Card Skimmer C2 Domain
+id: 8f3a1b2c-4d5e-6f78-9a0b-1c2d3e4f5a6b
+status: experimental
+description: >
+    Detects DNS queries to known QuickFetch card skimmer command-and-control
+    domains used for WebRTC-based payment data exfiltration. The group
+    compromises third-party vendor scripts to inject card skimmers on
+    checkout pages of major retailers.
+references:
+    - https://sansec.io/research/quickfetch-supply-chain-attacks
+    - https://gbhackers.com/quickfetch-supply-chain-attacks/
+    - https://www.reflectiz.com/blog/arrowpos-supply-chain-skimmer/
+author: Actioner
+date: 2026/12/23
+tags:
+    - attack.t1071.001
+    - attack.t1048
+logsource:
+    category: dns_query
+detection:
+    selection_c2:
+        QueryName|endswith:
+            - '.selusogrowh.com'
+            - '.northbridgeads.com'
+            - '.bigbullmarketing.com'
+    selection_c2_exact:
+        QueryName:
+            - 'gop4y.xyz'
+            - 'gfhiko.xyz'
+            - 'amoneg.com'
+            - 'libgyjka.top'
+            - 'selusogrowh.com'
+            - 'northbridgeads.com'
+            - 'bigbullmarketing.com'
+    condition: selection_c2 or selection_c2_exact
+falsepositives:
+    - Unlikely; these are attacker-registered domains with no legitimate use
+level: high
+---
+title: DNS Query to Known QuickFetch Loader Domain
+id: 2a4b6c8d-0e1f-2a3b-4c5d-6e7f8a9b0c1d
+status: experimental
+description: >
+    Detects DNS queries to known QuickFetch six-letter .com loader domains
+    used to serve the initial JavaScript skimmer loader. These domains are
+    registered in batches and hosted primarily in Hong Kong.
+references:
+    - https://sansec.io/research/quickfetch-supply-chain-attacks
+    - https://gbhackers.com/quickfetch-supply-chain-attacks/
+    - https://www.reflectiz.com/blog/arrowpos-supply-chain-skimmer/
+author: Actioner
+date: 2026/12/23
+tags:
+    - attack.t1071.001
+    - attack.t1195.002
+logsource:
+    category: dns_query
+detection:
+    selection:
+        QueryName:
+            - 'bofagu.com'
+            - 'cuxjib.com'
+            - 'debubo.com'
+            - 'detuwi.com'
+            - 'dovuwu.com'
+            - 'dowoji.com'
+            - 'feheto.com'
+            - 'fizqor.com'
+            - 'fogeri.com'
+            - 'fupitu.com'
+            - 'fuporo.com'
+            - 'gehedo.com'
+            - 'gilisu.com'
+            - 'gufitu.com'
+            - 'hekogu.com'
+            - 'hiwifu.com'
+            - 'hoguvi.com'
+            - 'huhava.com'
+            - 'jadoje.com'
+            - 'jakeve.com'
+            - 'jehowo.com'
+            - 'jesumu.com'
+            - 'jexqiv.com'
+            - 'jifupe.com'
+            - 'jihiha.com'
+            - 'jipavu.com'
+            - 'jqxvaz.com'
+            - 'jqzwex.com'
+            - 'megudu.com'
+            - 'nipuli.com'
+            - 'piwimi.com'
+            - 'puhomu.com'
+            - 'qevzum.com'
+            - 'qjvuxi.com'
+            - 'qvzxen.com'
+            - 'qwxjol.com'
+            - 'qzmxui.com'
+            - 'qzxvra.com'
+            - 'rafuhu.com'
+            - 'rojuso.com'
+            - 'rudeve.com'
+            - 'rugeja.com'
+            - 'silubo.com'
+            - 'sisipe.com'
+            - 'sugage.com'
+            - 'sutevu.com'
+            - 'taruke.com'
+            - 'tasebe.com'
+            - 'topadi.com'
+            - 'tupegu.com'
+            - 'vafehi.com'
+            - 'viwefu.com'
+            - 'vjxqor.com'
+            - 'vonuti.com'
+            - 'vugoju.com'
+            - 'vuvemo.com'
+            - 'vuzqak.com'
+            - 'vzqxim.com'
+            - 'wexzup.com'
+            - 'wivevi.com'
+            - 'wqxzom.com'
+            - 'wusefa.com'
+            - 'wvxqaz.com'
+            - 'wxqzav.com'
+            - 'xjvqur.com'
+            - 'xjzqev.com'
+            - 'xojqer.com'
+            - 'xqjvuz.com'
+            - 'xqzmir.com'
+            - 'xvqzui.com'
+            - 'xzwqen.com'
+            - 'zafqom.com'
+            - 'zjxqav.com'
+            - 'zjxwqa.com'
+            - 'zqjxun.com'
+            - 'zqvjom.com'
+            - 'zqwvex.com'
+            - 'zvxqur.com'
+    condition: selection
+falsepositives:
+    - Unlikely; these are attacker-registered domains with no legitimate use
+level: high
+---
+title: HTTP Request to QuickFetch Skimmer Infrastructure Paths
+id: 3b5c7d9e-1f2a-3b4c-5d6e-7f8a9b0c1d2e
+status: experimental
+description: >
+    Detects HTTP requests to QuickFetch skimmer infrastructure. The /_cf/ice
+    and /_cf/rel paths are scoped to known C2 domains to avoid overlap with
+    legitimate Cloudflare endpoints. The /pay/gateway/ paths are distinctive
+    to the pre-October HTTP exfiltration phase.
+references:
+    - https://sansec.io/research/quickfetch-supply-chain-attacks
+    - https://www.reflectiz.com/blog/arrowpos-supply-chain-skimmer/
+author: Actioner
+date: 2026/12/23
+tags:
+    - attack.t1071.001
+    - attack.t1048
+logsource:
+    category: proxy
+detection:
+    selection_cf:
+        cs-uri-stem|startswith:
+            - '/_cf/ice'
+            - '/_cf/rel'
+    filter_legitimate_cloudflare:
+        r-dns|endswith:
+            - '.cloudflare.com'
+            - '.cloudflareinsights.com'
+    selection_cf_scoped:
+        cs-uri-stem|startswith:
+            - '/_cf/ice'
+            - '/_cf/rel'
+        cs-host|endswith:
+            - '.selusogrowh.com'
+            - '.northbridgeads.com'
+            - '.bigbullmarketing.com'
+            - 'gop4y.xyz'
+            - 'gfhiko.xyz'
+            - 'amoneg.com'
+            - 'libgyjka.top'
+            - '.anthorpic.workers.dev'
+            - '.sentry-34c.workers.dev'
+    selection_pay:
+        cs-uri-stem|startswith:
+            - '/pay/gateway/oob'
+            - '/pay/gateway/api'
+    condition: selection_cf_scoped or (selection_cf and not filter_legitimate_cloudflare) or selection_pay
+falsepositives:
+    - Legitimate Cloudflare endpoints may use /_cf/ paths; the C2-domain scope and reverse-DNS filter reduce but may not eliminate FP
+level: medium

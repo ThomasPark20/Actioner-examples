@@ -1,0 +1,11 @@
+# QuickFetch Supply Chain Card Skimmer - Snort Detection Rules
+# Author: Actioner | Date: 2026-12-23 | Version: 1.0 FINAL
+# Reference: https://sansec.io/research/quickfetch-supply-chain-attacks
+# Snort 2.9.20 syntax
+
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - DNS Query to QuickFetch C2 Domain selusogrowh.com"; content:"|0b|selusogrowh|03|com|00|"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; sid:2100001; rev:1;)
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - DNS Query to QuickFetch C2 Domain northbridgeads.com"; content:"|0e|northbridgeads|03|com|00|"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; sid:2100002; rev:2;)
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - DNS Query to QuickFetch C2 Domain bigbullmarketing.com"; content:"|10|bigbullmarketing|03|com|00|"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; sid:2100003; rev:1;)
+alert udp $HOME_NET any -> any 53 (msg:"Actioner - DNS Query to QuickFetch C2 Domain gop4y.xyz"; content:"|05|gop4y|03|xyz|00|"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; sid:2100004; rev:1;)
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - HTTP Request to QuickFetch Fake CF WebRTC Setup Path"; flow:established,to_server; content:"/_cf/ice"; http_uri; fast_pattern; content:"selusogrowh.com"; http_header; nocase; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; sid:2100005; rev:2;)
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - HTTP Request to QuickFetch Fake CF WebRTC Relay Path"; flow:established,to_server; content:"/_cf/rel"; http_uri; fast_pattern; content:"selusogrowh.com"; http_header; nocase; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; sid:2100006; rev:2;)

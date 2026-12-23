@@ -1,0 +1,22 @@
+# QuickFetch Supply Chain Card Skimmer - Suricata Detection Rules
+# Author: Actioner | Date: 2026-12-23 | Version: 1.0 FINAL
+# Reference: https://sansec.io/research/quickfetch-supply-chain-attacks
+# Suricata 7.0.3 syntax
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to Known QuickFetch C2 Domain selusogrowh.com"; flow:to_server; dns.query; content:"selusogrowh.com"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence high; sid:2200001; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to Known QuickFetch C2 Domain northbridgeads.com"; flow:to_server; dns.query; content:"northbridgeads.com"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence high; sid:2200002; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to Known QuickFetch C2 Domain bigbullmarketing.com"; flow:to_server; dns.query; content:"bigbullmarketing.com"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence high; sid:2200003; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to Known QuickFetch C2 Domain gop4y.xyz"; flow:to_server; dns.query; content:"gop4y.xyz"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence high; sid:2200004; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to Known QuickFetch Loader Domain cuxjib.com"; flow:to_server; dns.query; content:"cuxjib.com"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence high; sid:2200005; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to Known QuickFetch Loader Domain wxqzav.com"; flow:to_server; dns.query; content:"wxqzav.com"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence high; sid:2200006; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to Known QuickFetch Loader Domain rafuhu.com"; flow:to_server; dns.query; content:"rafuhu.com"; nocase; fast_pattern; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence high; sid:2200007; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - HTTP Request to QuickFetch Fake Cloudflare WebRTC Setup Path"; flow:established,to_server; http.uri; content:"/_cf/ice"; fast_pattern; http.host; content:"selusogrowh.com"; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence medium; sid:2200008; rev:2;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - HTTP Request to QuickFetch Fake Cloudflare WebRTC Relay Path"; flow:established,to_server; http.uri; content:"/_cf/rel"; fast_pattern; http.host; content:"selusogrowh.com"; classtype:trojan-activity; reference:url,sansec.io/research/quickfetch-supply-chain-attacks; metadata:author Actioner, created_at 2026-12-23, confidence medium; sid:2200009; rev:2;)

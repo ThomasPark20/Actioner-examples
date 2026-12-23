@@ -1,0 +1,26 @@
+title: Trellix HX Console Access to Non-Agent femex Endpoint
+id: 7c3a8e1f-4b2d-4f9e-a6c1-8d5e7f0b3a92
+status: experimental
+description: >
+    Detects HTTP requests to the /femex/ path on Trellix HX Console appliances.
+    This non-agent endpoint was flagged in the Trellix security advisory for
+    CVE-2026-13403 as a path to block at an inspecting proxy. Requests to this
+    path from untrusted sources may indicate exploitation attempts of the SSRF
+    vulnerability in the PDF generation feature.
+references:
+    - https://cyberpress.org/trellix-confirms-zero-day-attacks/
+    - https://windowsforum.com/news/trellix-hx-zero-day-patch-cve-2026-13403-and-two-other-flaws-check-for-compromise.457485/
+    - https://intel.threadlinqs.com/threat/TL-2026-8960
+author: Actioner
+date: 2026-12-23
+tags:
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-uri-stem|contains: '/femex/'
+    condition: selection
+falsepositives:
+    - Legitimate administrative access to the HX Console femex endpoint from authorized management hosts
+level: medium

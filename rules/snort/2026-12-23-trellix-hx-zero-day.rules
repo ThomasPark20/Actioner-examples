@@ -1,0 +1,4 @@
+# Trellix HX Console Zero-Day (CVE-2026-13403) - femex Path Access
+# Author: Actioner | Date: 2026-12-23
+# Scoping note: For production use, scope $HOME_NET to HX Console destination IPs.
+alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - Trellix HX Console Access to Non-Agent femex Path (CVE-2026-13403)"; flow:established,to_server; content:"/femex/"; http_uri; fast_pattern; classtype:web-application-attack; reference:url,cyberpress.org/trellix-confirms-zero-day-attacks/; reference:cve,2026-13403; sid:2100101; rev:1;)
