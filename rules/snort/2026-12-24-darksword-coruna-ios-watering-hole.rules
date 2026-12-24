@@ -1,0 +1,106 @@
+# DarkSword/Coruna iOS Exploit Chain Watering Hole Campaign
+# Detects network indicators of the DarkSword and Coruna iOS exploit kits
+# References:
+#   https://www.iverify.com/blog/darksword-ios-exploit-kit-explained
+#   https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain
+#   https://thehackernews.com/2026/12/hackers-deploy-darksword-on-news-sites.html
+
+# --- HTTP Exploit Delivery (cdncounter.net) ---
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"DARKSWORD Exploit Kit - widgets.js Loader Request to cdncounter.net";
+    flow:established,to_server;
+    content:"GET"; http_method;
+    content:"cdncounter.net"; http_header;
+    content:"/widgets.js"; http_uri;
+    sid:2100200; rev:1;
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"DARKSWORD Exploit Kit - rce_loader.js Request to cdncounter.net";
+    flow:established,to_server;
+    content:"GET"; http_method;
+    content:"cdncounter.net"; http_header;
+    content:"/assets/rce_loader.js"; http_uri;
+    sid:2100201; rev:1;
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"DARKSWORD Exploit Kit - rce_worker Exploit Module Request";
+    flow:established,to_server;
+    content:"GET"; http_method;
+    content:"cdncounter.net"; http_header;
+    content:"/rce_worker"; http_uri;
+    sid:2100202; rev:1;
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"DARKSWORD Exploit Kit - Sandbox Escape Module (sbx0_main) Request";
+    flow:established,to_server;
+    content:"GET"; http_method;
+    content:"cdncounter.net"; http_header;
+    content:"/sbx0_main"; http_uri;
+    sid:2100203; rev:1;
+    classtype:trojan-activity;
+    reference:url,cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain;
+)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"DARKSWORD Exploit Kit - Kernel PE Module (pe_main.js) Request";
+    flow:established,to_server;
+    content:"GET"; http_method;
+    content:"cdncounter.net"; http_header;
+    content:"/pe_main.js"; http_uri;
+    sid:2100204; rev:1;
+    classtype:trojan-activity;
+    reference:url,cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain;
+)
+
+# --- Exfiltration (shapelie.com) ---
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET 8882 (
+    msg:"DARKSWORD Exploit Kit - Exfiltration to shapelie.com Port 8882";
+    flow:established,to_server;
+    content:"shapelie.com"; http_header;
+    content:"/stats"; http_uri;
+    sid:2100205; rev:1;
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET 8881 (
+    msg:"DARKSWORD Exploit Kit - HTTPS Exfiltration to shapelie.com Port 8881";
+    flow:established,to_server;
+    content:"shapelie.com";
+    sid:2100206; rev:1;
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+)
+
+# --- TLS SNI Matching ---
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET [443,8881] (
+    msg:"DARKSWORD Exploit Kit - TLS SNI to cdncounter.net";
+    flow:established,to_server;
+    content:"|16 03|"; depth:2;
+    content:"cdncounter.net";
+    sid:2100207; rev:1;
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET [443,8881] (
+    msg:"DARKSWORD Exploit Kit - TLS SNI to shapelie.com";
+    flow:established,to_server;
+    content:"|16 03|"; depth:2;
+    content:"shapelie.com";
+    sid:2100208; rev:1;
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+)

@@ -1,0 +1,98 @@
+title: DarkSword iOS Exploit Kit - Exploit Server HTTP Requests
+id: a1f2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d
+status: experimental
+description: >
+    Detects HTTP requests to static[.]cdncounter[.]net paths associated with
+    the DarkSword iOS exploit kit delivery chain, including RCE loaders,
+    sandbox escape modules, and kernel privilege escalation scripts.
+references:
+    - https://www.iverify.com/blog/darksword-ios-exploit-kit-explained
+    - https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain
+    - https://thehackernews.com/2026/12/hackers-deploy-darksword-on-news-sites.html
+author: Actioner
+date: 2026/12/24
+tags:
+    - attack.t1189
+    - attack.t1203
+logsource:
+    category: proxy
+detection:
+    selection_domain:
+        c-uri|contains: 'cdncounter.net'
+    selection_paths:
+        c-uri|contains:
+            - '/assets/rce_loader.js'
+            - '/rce_worker_'
+            - '/rce_module'
+            - '/sbx0_main'
+            - '/sbx1_main'
+            - '/pe_main.js'
+            - '/widgets.js'
+            - '/widget.js'
+            - '/assets/index.html'
+    condition: selection_domain and selection_paths
+falsepositives:
+    - None expected; cdncounter.net is attacker infrastructure
+level: critical
+---
+title: DarkSword iOS Exploit Kit - Exfiltration to shapelie.com
+id: b2a3c4d5-6e7f-8a9b-0c1d-2e3f4a5b6c7d
+status: experimental
+description: >
+    Detects HTTP connections to sqwas[.]shapelie[.]com on ports 8881 or 8882,
+    used by the DarkSword iOS exploit kit for stolen data exfiltration including
+    iCloud Keychain, WiFi passwords, and crypto wallet data.
+references:
+    - https://www.iverify.com/blog/darksword-ios-exploit-kit-explained
+    - https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain
+author: Actioner
+date: 2026/12/24
+tags:
+    - attack.t1041
+    - attack.t1189
+logsource:
+    category: proxy
+detection:
+    selection_domain:
+        c-uri|contains: 'shapelie.com'
+    selection_port:
+        dst_port:
+            - 8881
+            - 8882
+    condition: selection_domain and selection_port
+falsepositives:
+    - None expected; shapelie.com is attacker infrastructure
+level: critical
+---
+title: DarkSword iOS Exploit Kit - DNS Queries for C2 Domains
+id: c3b4d5e6-7f8a-9b0c-1d2e-3f4a5b6c7d8e
+status: experimental
+description: >
+    Detects DNS queries for domains associated with the DarkSword/Coruna iOS
+    exploit chain watering hole campaign. cdncounter[.]net serves exploit payloads
+    and shapelie[.]com is used for data exfiltration.
+references:
+    - https://www.iverify.com/blog/darksword-ios-exploit-kit-explained
+    - https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain
+author: Actioner
+date: 2026/12/24
+tags:
+    - attack.t1071.001
+    - attack.t1189
+logsource:
+    category: dns
+detection:
+    selection:
+        query|endswith:
+            - '.cdncounter.net'
+            - '.shapelie.com'
+    selection_exact:
+        query:
+            - 'cdncounter.net'
+            - 'shapelie.com'
+            - 'static.cdncounter.net'
+            - 'sqwas.shapelie.com'
+    condition: selection or selection_exact
+falsepositives:
+    - None expected; both domains are attacker-controlled infrastructure
+level: critical
