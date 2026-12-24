@@ -1,0 +1,133 @@
+# DarkSword/Coruna iOS Exploit Chain Watering Hole Campaign
+# Suricata rules for network detection of DarkSword and Coruna iOS exploit kits
+# References:
+#   https://www.iverify.com/blog/darksword-ios-exploit-kit-explained
+#   https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain
+#   https://thehackernews.com/2026/12/hackers-deploy-darksword-on-news-sites.html
+
+# --- HTTP Exploit Delivery (cdncounter.net) ---
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (
+    msg:"Actioner - DarkSword Exploit Kit widgets.js Loader Request";
+    flow:established,to_server;
+    http.method; content:"GET";
+    http.host; content:"cdncounter.net";
+    http.uri; content:"/widgets.js";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200200; rev:1;
+)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (
+    msg:"Actioner - DarkSword Exploit Kit rce_loader.js Request";
+    flow:established,to_server;
+    http.method; content:"GET";
+    http.host; content:"cdncounter.net";
+    http.uri; content:"/assets/rce_loader.js";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200201; rev:1;
+)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (
+    msg:"Actioner - DarkSword Exploit Kit rce_worker Module Request";
+    flow:established,to_server;
+    http.method; content:"GET";
+    http.host; content:"cdncounter.net";
+    http.uri; content:"/rce_worker";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200202; rev:1;
+)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (
+    msg:"Actioner - DarkSword Exploit Kit Sandbox Escape Module Request";
+    flow:established,to_server;
+    http.method; content:"GET";
+    http.host; content:"cdncounter.net";
+    http.uri; content:"/sbx0_main";
+    classtype:trojan-activity;
+    reference:url,cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200203; rev:1;
+)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (
+    msg:"Actioner - DarkSword Exploit Kit Kernel PE Module Request";
+    flow:established,to_server;
+    http.method; content:"GET";
+    http.host; content:"cdncounter.net";
+    http.uri; content:"/pe_main.js";
+    classtype:trojan-activity;
+    reference:url,cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200204; rev:1;
+)
+
+# --- Exfiltration (shapelie.com) ---
+
+alert http $HOME_NET any -> $EXTERNAL_NET 8882 (
+    msg:"Actioner - DarkSword Exploit Kit Data Exfiltration via HTTP (port 8882)";
+    flow:established,to_server;
+    http.host; content:"shapelie.com";
+    http.uri; content:"/stats";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200205; rev:1;
+)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET 8881 (
+    msg:"Actioner - DarkSword Exploit Kit Data Exfiltration via HTTPS (port 8881)";
+    flow:established,to_server;
+    tls.sni; content:"shapelie.com";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200206; rev:1;
+)
+
+# --- TLS SNI Matching ---
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (
+    msg:"Actioner - DarkSword Exploit Kit TLS SNI to cdncounter.net";
+    flow:established,to_server;
+    tls.sni; content:"cdncounter.net";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200207; rev:1;
+)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (
+    msg:"Actioner - DarkSword Exploit Kit TLS SNI to shapelie.com";
+    flow:established,to_server;
+    tls.sni; content:"shapelie.com";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200208; rev:1;
+)
+
+# --- DNS Queries ---
+
+alert dns $HOME_NET any -> any any (
+    msg:"Actioner - DarkSword Exploit Kit DNS Query for cdncounter.net";
+    dns.query; content:"cdncounter.net";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200209; rev:1;
+)
+
+alert dns $HOME_NET any -> any any (
+    msg:"Actioner - DarkSword Exploit Kit DNS Query for shapelie.com";
+    dns.query; content:"shapelie.com";
+    classtype:trojan-activity;
+    reference:url,www.iverify.com/blog/darksword-ios-exploit-kit-explained;
+    metadata: author Actioner, created_at 2026-12-24;
+    sid:2200210; rev:1;
+)
