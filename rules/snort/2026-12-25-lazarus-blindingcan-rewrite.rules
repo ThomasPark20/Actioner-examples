@@ -1,0 +1,7 @@
+# Lazarus Group BLINDINGCAN Rewrite - Snort 2.9 Detection Rule
+# Generated: 2026-12-25
+# Source: https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+# 1 rule (SID in local range 1000200)
+# Caveat: Requires HTTP preprocessor enabled. Requires TLS decryption to inspect HTTPS C2 traffic.
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - BLINDINGCAN C2 POST to /main.php with Campaign Marker"; flow:established,to_server; content:"POST"; http_method; content:"/main.php"; http_uri; fast_pattern; content:"g9nr7xi5gh1P0DcY"; http_client_body; classtype:trojan-activity; reference:url,www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain; metadata:author Actioner, created 2026-12-25; sid:1000200; rev:1;)

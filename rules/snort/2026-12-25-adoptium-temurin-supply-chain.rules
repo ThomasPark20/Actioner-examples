@@ -1,0 +1,7 @@
+# Snort 2.9 rules for Adoptium Temurin 17 Supply Chain Compromise (2026-12-25)
+# Source: /home/user/Actioner-examples/summaries/2026-12-25-adoptium-temurin-supply-chain.md
+# SIDs: 1000301-1000302 (local/custom range)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - HTTP Request to dnslog.cn Host (Adoptium Temurin Compromise)"; flow:established,to_server; content:"dnslog.cn"; nocase; fast_pattern; http_header; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html; reference:url,www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin; metadata:author Actioner, created 2026-12-25; sid:1000301; rev:1;)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"Actioner - HTTP Request with Adoptium Probe957 Path Pattern"; flow:established,to_server; content:"/probe957"; fast_pattern; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html; metadata:author Actioner, created 2026-12-25; sid:1000302; rev:1;)

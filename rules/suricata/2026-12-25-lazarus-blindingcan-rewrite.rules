@@ -1,0 +1,11 @@
+# Lazarus Group BLINDINGCAN Rewrite - Suricata Detection Rules
+# Generated: 2026-12-25
+# Source: https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+# 3 rules total (SIDs in local range 1000100-1000102)
+# Caveat: HTTP rule (sid:1000102) requires TLS decryption to inspect HTTPS C2 traffic
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to BLINDINGCAN C2 Domain coolinfo.online"; flow:to_server; dns.query; content:"coolinfo.online"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain; metadata:author Actioner, created_at 2026-12-25; sid:1000100; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to BLINDINGCAN C2 Domain directormanage.site"; flow:to_server; dns.query; content:"directormanage.site"; nocase; fast_pattern; classtype:trojan-activity; reference:url,www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain; metadata:author Actioner, created_at 2026-12-25; sid:1000101; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - BLINDINGCAN C2 POST to /main.php with Campaign Marker"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/main.php"; fast_pattern; http.request_body; content:"g9nr7xi5gh1P0DcY"; classtype:trojan-activity; reference:url,www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain; metadata:author Actioner, created_at 2026-12-25; sid:1000102; rev:1;)

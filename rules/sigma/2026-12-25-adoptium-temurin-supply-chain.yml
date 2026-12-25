@@ -1,0 +1,89 @@
+# Sigma rules for Adoptium Temurin 17 Supply Chain Compromise (2026-12-25)
+# Source: /home/user/Actioner-examples/summaries/2026-12-25-adoptium-temurin-supply-chain.md
+
+---
+title: DNS Query to dnslog.cn Domain Used in Adoptium Supply Chain Compromise
+id: 4307b9c2-bd2e-42a4-943b-63a0faf917a6
+status: experimental
+description: >
+    Detects DNS queries to dnslog.cn subdomains, specifically 93ymtz.dnslog.cn
+    which was used as a callback host in the Adoptium Temurin 17 marketplace
+    listing compromise on 24 Dec 2026. The dnslog.cn service is commonly used
+    for out-of-band interaction testing by attackers.
+references:
+    - https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html
+    - https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin
+    - https://safedep.io/blog/adoptium-ci-secrets
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1195.002
+    - attack.t1071.004
+logsource:
+    category: dns_query
+detection:
+    selection_specific:
+        QueryName|endswith: '.dnslog.cn'
+    condition: selection_specific
+falsepositives:
+    - Security researchers performing authorized out-of-band testing using dnslog.cn
+level: high
+---
+title: HTTP Request to dnslog.cn Host Used in Adoptium Temurin Compromise
+id: 4647fa35-8376-4e49-8030-77f8e1326fdf
+status: experimental
+description: >
+    Detects HTTP proxy requests to 93ymtz.dnslog.cn or any dnslog.cn subdomain,
+    which was used as the redirect target in the Adoptium Temurin 17 marketplace
+    listing compromise. The altered listing pointed to an HTTP URL on this domain
+    with path prefix /probe957-cc47de5a0092/.
+references:
+    - https://thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html
+    - https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin
+    - https://safedep.io/blog/adoptium-ci-secrets
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1195.002
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_domain:
+        c-uri|contains: 'dnslog.cn'
+    condition: selection_domain
+falsepositives:
+    - Authorized penetration testing using dnslog.cn for out-of-band callbacks
+level: high
+---
+title: GitHub Actions Secret Exfiltration via Decimal Encoding Pattern
+id: dfbce352-ecfa-4233-80d8-0d44f181277a
+status: experimental
+description: >
+    Detects GitHub Actions workflow log output containing patterns consistent
+    with the secret exfiltration technique used in the Adoptium compromise,
+    where secrets were converted to decimal number sequences to bypass GitHub
+    log masking. Look for log lines with _ORDS=, _B64=, or HEXCRED= markers.
+    Requires process creation logging (Sysmon for Linux or auditd EXECVE) on
+    CI runners; most GitHub-hosted runners do not emit these events by default.
+references:
+    - https://www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin
+    - https://safedep.io/blog/adoptium-ci-secrets
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1552.004
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_ordinal_marker:
+        CommandLine|contains:
+            - '_ORDS='
+            - '_B64='
+            - 'HEXCRED='
+    condition: selection_ordinal_marker
+falsepositives:
+    - Legitimate CI/CD scripts that use similar variable naming conventions
+    - Debug logging in build pipelines
+level: medium

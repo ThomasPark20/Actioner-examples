@@ -1,0 +1,193 @@
+# Lazarus Group BLINDINGCAN Rewrite - Sigma Detection Rules
+# Generated: 2026-12-25
+# Source: https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+# 6 rules total (5 IOC-specific high/critical, 1 supplementary behavioral medium)
+
+title: BLINDINGCAN DLL Sideloading via Fake Application Directories
+id: 7a3c1e4b-8d2f-4a6e-9b7c-1d5e8f0a3c2b
+status: experimental
+description: >
+    Detects DLL sideloading patterns used by Lazarus Group's rewritten BLINDINGCAN
+    backdoor, where legitimate signed executables (wkspbroker.exe, AppVShNotify.exe)
+    are placed in attacker-controlled directories under LOCALAPPDATA to load
+    malicious proxy DLLs (wininet.dll, sspicli.dll).
+references:
+    - https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+    - https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1574.002
+    - attack.t1036.005
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_wkspbroker:
+        Image|endswith: '\wkspbroker.exe'
+        Image|contains:
+            - '\AppData\Local\OpenAI\'
+            - '\AppData\Local\Programs\Cache\'
+            - '\AppData\Local\VirtualStore\Cache\'
+    selection_appvshnotify:
+        Image|endswith: '\AppVShNotify.exe'
+        Image|contains:
+            - '\AppData\Local\DnsCache\'
+            - '\AppData\Local\LINE\'
+            - '\AppData\Local\Programs\Cache\'
+            - '\AppData\Local\VirtualStore\Cache\'
+    condition: selection_wkspbroker or selection_appvshnotify
+falsepositives:
+    - Legitimate installations of these applications in non-standard paths are unlikely but possible
+level: high
+---
+title: BLINDINGCAN LSA Security Package Persistence (Supplementary Behavioral)
+id: 2b5d9e8f-3c4a-4b7d-8e6f-9a1c0d2e3f4b
+status: experimental
+description: >
+    Supplementary behavioral detection: detects modification of the LSA Security
+    Packages registry value, a persistence mechanism used by Lazarus Group's
+    BLINDINGCAN backdoor to load a malicious DLL via lsass.exe at boot time.
+    Not IOC-specific; use alongside campaign-specific rules for triage.
+references:
+    - https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+    - https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1547.002
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        TargetObject|endswith: '\Control\Lsa\Security Packages'
+    filter_legitimate:
+        Image|startswith:
+            - 'C:\Windows\system32\'
+            - 'C:\Windows\SysWOW64\'
+        Image|endswith:
+            - '\lsass.exe'
+            - '\services.exe'
+            - '\msiexec.exe'
+            - '\TiWorker.exe'
+    condition: selection and not filter_legitimate
+falsepositives:
+    - Legitimate security software registering an LSA authentication package (SSO agents, smart-card middleware, EDR products)
+level: medium
+---
+title: BLINDINGCAN NLS Configuration File Creation in System32
+id: 4d8e2f1a-6b3c-4e7d-9a5f-1c2b0d8e7f3a
+status: experimental
+description: >
+    Detects creation of NLS files matching the naming pattern C_2709x.NLS in the
+    System32 directory, used by BLINDINGCAN to store encrypted configuration,
+    sleep timers, service names, and payload references.
+references:
+    - https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+    - https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1027
+    - attack.t1074.001
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|contains: '\System32\'
+        TargetFilename|endswith:
+            - '\C_27098.NLS'
+            - '\C_27099.NLS'
+            - '\C_27100.NLS'
+            - '\C_27101.NLS'
+            - '\C_27102.NLS'
+    condition: selection
+falsepositives:
+    - Extremely unlikely; these are not legitimate Windows NLS codepage files
+level: critical
+---
+title: BLINDINGCAN Malicious Service with Microsoft Diagnostics Toolset Display Name
+id: 5e9f3a2b-7c4d-4b8e-9a6f-2d1c0e3f4a5b
+status: experimental
+description: >
+    Detects creation of a Windows service with the display name "Microsoft Diagnostics
+    Toolset" in the netsvcs group, used by the Lazarus BLINDINGCAN backdoor for persistence
+    via a svchost-hosted service DLL.
+references:
+    - https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+    - https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1543.003
+logsource:
+    product: windows
+    service: system
+detection:
+    selection:
+        Provider_Name: 'Service Control Manager'
+        EventID: 7045
+        ServiceName: 'Microsoft Diagnostics Toolset'
+    condition: selection
+falsepositives:
+    - No known legitimate Microsoft service uses this exact display name
+level: critical
+---
+title: BLINDINGCAN Keylogger Output File Creation
+id: 6f0a4b3c-8d5e-4c9f-0b7a-3e2d1f4a5b6c
+status: experimental
+description: >
+    Detects creation of ThumbCaches.db or ClipCaches.db files outside standard
+    Windows cache directories, which are used by the BLINDINGCAN keylogger plugin
+    to store captured keystrokes and clipboard data.
+references:
+    - https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+    - https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1056.001
+    - attack.t1115
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|endswith:
+            - '\ThumbCaches.db'
+            - '\ClipCaches.db'
+    filter_legit_thumbcache:
+        TargetFilename|contains: '\AppData\Local\Microsoft\Windows\Explorer\'
+    condition: selection and not filter_legit_thumbcache
+falsepositives:
+    - Windows stores legitimate thumbcache files (thumbcache_*.db) in Explorer directories but not ThumbCaches.db or ClipCaches.db
+level: high
+---
+title: BLINDINGCAN App-Bound Key Extraction Tool Execution
+id: 7a1b5c4d-9e6f-4d0a-1c8b-4f3e2a5b6c7d
+status: experimental
+description: >
+    Detects execution patterns of the App-Bound encryption key extraction tool
+    deployed by BLINDINGCAN, which accepts chrome, edge, or both as arguments
+    and writes results to temp files abk_chrome.txt or abk_edge.txt.
+references:
+    - https://www.gendigital.com/blog/insights/research/lazarus-blindingcan-attack-chain
+    - https://thehackernews.com/2026/12/lazarus-deploys-rewritten-blindingcan.html
+author: Actioner
+date: 2026-12-25
+tags:
+    - attack.t1555.003
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|endswith:
+            - '\abk_chrome.txt'
+            - '\abk_edge.txt'
+    condition: selection
+falsepositives:
+    - Security researchers testing App-Bound encryption decryption
+level: critical

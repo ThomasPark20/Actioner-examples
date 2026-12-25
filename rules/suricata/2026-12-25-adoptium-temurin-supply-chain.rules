@@ -1,0 +1,9 @@
+# Suricata rules for Adoptium Temurin 17 Supply Chain Compromise (2026-12-25)
+# Source: /home/user/Actioner-examples/summaries/2026-12-25-adoptium-temurin-supply-chain.md
+# SIDs: 1000201-1000203 (local/custom range)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to dnslog.cn (Adoptium Temurin Compromise Callback)"; flow:to_server; dns.query; content:"dnslog.cn"; nocase; fast_pattern; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html; reference:url,www.stepsecurity.io/blog/adoptium-ci-compromise-bot-accounts-release-secrets-azure-temurin; metadata:author Actioner, created_at 2026-12-25; sid:1000201; rev:1;)
+
+alert dns $HOME_NET any -> any any (msg:"Actioner - DNS Query to 93ymtz.dnslog.cn (Adoptium Temurin Specific Callback)"; flow:to_server; dns.query; content:"93ymtz.dnslog.cn"; nocase; fast_pattern; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html; metadata:author Actioner, created_at 2026-12-25; sid:1000202; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"Actioner - HTTP Request to dnslog.cn with Adoptium Probe Path"; flow:established,to_server; http.host; content:"dnslog.cn"; fast_pattern; http.uri; content:"/probe957"; classtype:trojan-activity; reference:url,thehackernews.com/2026/12/leaked-adoptium-key-used-to-sign.html; metadata:author Actioner, created_at 2026-12-25; sid:1000203; rev:1;)
