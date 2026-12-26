@@ -1,0 +1,26 @@
+title: Movable Type Installation Wizard Access (CVE-2026-125615)
+id: 7a3b1c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d
+status: experimental
+description: >
+    Detects HTTP requests to mt-wizard.cgi, the Movable Type installation wizard
+    vulnerable to OS command injection (CVE-2026-125615). This endpoint should be
+    deleted on production systems after initial setup. Any access attempt may
+    indicate exploitation or reconnaissance.
+references:
+    - https://jvn.jp/en/jp/JVN73624238/
+    - https://movabletype.org/news/2026/12/mt-932-released.html
+    - https://www.cisa.gov/news-events/alerts/2026/12/23/cisa-adds-four-known-exploited-vulnerabilities-catalog
+author: Actioner
+date: 2026/12/26
+tags:
+    - attack.t1190
+    - attack.t1059.004
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-uri-stem|contains: 'mt-wizard.cgi'
+    condition: selection
+falsepositives:
+    - Legitimate initial installation of Movable Type (should be a one-time event)
+level: high
