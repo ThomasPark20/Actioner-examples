@@ -1,0 +1,25 @@
+title: Movable Type Data API Access (CVE-2026-144980)
+id: 8b4c2d5e-6f7a-4b9c-0d1e-2f3a4b5c6d7e
+status: experimental
+description: >
+    Detects HTTP requests to Movable Type Data API list endpoints via
+    mt-data-api.cgi, which are vulnerable to information disclosure
+    (CVE-2026-144980) and may serve as an attack surface for Perl code
+    injection (CVE-2026-139968). JPCERT/CC confirmed in-the-wild exploitation.
+references:
+    - https://jvn.jp/en/jp/JVN87281170/
+    - https://movabletype.org/news/2026/12/mt-933-released.html
+    - https://www.cisa.gov/news-events/alerts/2026/12/23/cisa-adds-four-known-exploited-vulnerabilities-catalog
+author: Actioner
+date: 2026/12/26
+tags:
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-uri-stem|contains: 'mt-data-api.cgi'
+    condition: selection
+falsepositives:
+    - Legitimate use of the Movable Type Data API by authorized applications
+level: medium

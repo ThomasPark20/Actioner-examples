@@ -1,0 +1,29 @@
+title: Adminer Pre-Auth RCE Exploit - NUL Byte and SSLKey in Request
+id: 7c3e8a1f-d942-4b6e-a1c5-9f8d2e3b7a04
+status: experimental
+description: >
+    Detects HTTP requests targeting Adminer that contain a URL-encoded NUL byte
+    (%00) and sslkey in the request, indicative of pre-auth RCE exploitation via
+    PDO PostgreSQL connection string truncation (GHSA-ppcf-545x-q33p). The NUL
+    byte truncates the DSN and sslkey forces OpenSSL to load attacker-supplied
+    code. Both indicators originate in POST form fields (db and username); this
+    rule requires a WAF or reverse proxy that logs decoded POST body parameters.
+references:
+    - https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p
+    - https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html
+author: Actioner
+date: 2026-12-26
+tags:
+    - attack.t1190
+logsource:
+    category: proxy
+detection:
+    selection_nul:
+        c-uri|contains: '%00'
+    selection_sslkey:
+        c-uri|contains: 'sslkey'
+    condition: selection_nul and selection_sslkey
+falsepositives:
+    - Legitimate requests containing both %00 and sslkey are extremely unlikely
+    - Requires a WAF or reverse proxy that logs POST body parameters in the URI or request fields
+level: high

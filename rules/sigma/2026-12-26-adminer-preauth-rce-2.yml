@@ -1,0 +1,32 @@
+title: Adminer PDO PostgreSQL Driver Selection with NUL Byte in Request
+id: 2a5f9b3c-e817-4d0a-b6f2-1c4e8d7a9f35
+status: experimental
+description: >
+    Detects HTTP requests to Adminer selecting the PDO extension (ext=pdo)
+    combined with a PostgreSQL driver and a NUL byte (%00) in the request.
+    This combination is a precondition for exploiting GHSA-ppcf-545x-q33p,
+    which allows pre-auth RCE via PDO PostgreSQL connection string truncation.
+    The ext=pdo and pgsql parameters may appear in the URL query string, but the
+    discriminating NUL byte is in the POST body db field; this rule requires a
+    WAF or reverse proxy that logs POST body parameters.
+references:
+    - https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p
+    - https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html
+author: Actioner
+date: 2026-12-26
+tags:
+    - attack.t1190
+logsource:
+    category: proxy
+detection:
+    selection_pdo:
+        c-uri|contains: 'ext=pdo'
+    selection_nul:
+        c-uri|contains: '%00'
+    selection_pgsql:
+        c-uri|contains: 'pgsql'
+    condition: selection_pdo and selection_nul and selection_pgsql
+falsepositives:
+    - Legitimate Adminer usage with PDO extension does not include NUL bytes
+    - Requires a WAF or reverse proxy that logs POST body parameters in the URI or request fields
+level: high

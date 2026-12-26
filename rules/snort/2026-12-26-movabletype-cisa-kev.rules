@@ -1,0 +1,6 @@
+# Movable Type CISA KEV - Snort Rules
+# CVE-2026-125615: OS command injection via mt-wizard.cgi
+# Note: SID 2100010 is in the ET reserved range (2000000+). Production deployments
+# should reassign to local SID range (1000000-1999999) to avoid ET ruleset conflicts.
+
+alert tcp $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - Movable Type mt-wizard.cgi Access (CVE-2026-125615)"; flow:established,to_server; content:"/mt-wizard.cgi"; http_uri; fast_pattern; classtype:web-application-attack; reference:url,jvn.jp/en/jp/JVN73624238/; reference:cve,2026-125615; metadata:author Actioner, created 2026-12-26; sid:2100010; rev:1;)
