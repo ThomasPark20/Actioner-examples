@@ -1,0 +1,32 @@
+title: OpenWrt uhttpd Process Crash - Potential GHSA-788h-w5m4-j5xv Exploitation
+id: d7e3a1f5-9b4c-4a86-8d2e-5f1c7e3b6a09
+status: experimental
+description: |
+    Detects uhttpd process segmentation fault or fatal signal on OpenWrt devices via syslog.
+    Unexpected uhttpd crashes may indicate exploitation of the heap corruption vulnerability
+    in the ubus list method (GHSA-788h-w5m4-j5xv, CVSS 9.8). The vulnerability allows an
+    unauthenticated attacker to corrupt heap memory by sending a crafted JSON-RPC list request
+    to the /ubus endpoint, potentially resulting in root code execution.
+references:
+    - https://github.com/openwrt/uhttpd/security/advisories/GHSA-788h-w5m4-j5xv
+    - https://thehackernews.com/2026/12/openwrt-patches-13-year-old-router-web.html
+author: Actioner
+date: 2026/12/27
+tags:
+    - attack.t1190
+logsource:
+    product: linux
+    service: syslog
+detection:
+    selection_segfault:
+        Message|contains|all:
+            - 'uhttpd'
+            - 'segfault'
+    selection_fatal:
+        Message|contains|all:
+            - 'uhttpd'
+            - 'fatal signal'
+    condition: selection_segfault or selection_fatal
+falsepositives:
+    - Legitimate uhttpd crashes due to memory exhaustion or other software bugs on resource-constrained devices
+level: medium
