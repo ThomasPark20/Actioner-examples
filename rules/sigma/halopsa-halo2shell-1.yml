@@ -1,0 +1,29 @@
+title: HaloPSA Halo2Shell - wkhtmltoimage Spawning Command Interpreter
+id: 0403b84e-eaff-49df-b11c-a488ebe178a3
+status: experimental
+description: >
+    Detects wkhtmltoimage.exe spawning cmd.exe or powershell.exe, consistent with
+    the Halo2Shell exploit chain that abuses HaloPSA email template preview rendering
+    for code execution.
+references:
+    - https://www.huntress.com/blog/halo2shell-halopsa
+author: Actioner
+date: 2026-12-28
+tags:
+    - attack.t1203
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\wkhtmltoimage.exe'
+    selection_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    condition: selection_parent and selection_child
+falsepositives:
+    - Legitimate HaloPSA email template rendering that invokes system commands (unlikely in production)
+level: high

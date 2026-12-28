@@ -1,0 +1,29 @@
+title: HaloPSA Halo2Shell - PowerShell Execution from Attachments SentItems
+id: 326d5b6f-40a5-443d-8a8b-b5ebd02f8b0d
+status: experimental
+description: >
+    Detects PowerShell executing a script from the HaloPSA Attachments\SentItems
+    directory, which is the staging location used by the Halo2Shell exploit chain.
+references:
+    - https://www.huntress.com/blog/halo2shell-halopsa
+author: Actioner
+date: 2026-12-28
+tags:
+    - attack.t1059.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_process:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    selection_cmdline:
+        CommandLine|contains|all:
+            - '-File'
+            - 'Attachments\SentItems'
+            - '.ps1'
+    condition: selection_process and selection_cmdline
+falsepositives:
+    - None expected in standard HaloPSA operations
+level: critical

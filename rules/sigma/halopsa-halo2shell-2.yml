@@ -1,0 +1,26 @@
+title: HaloPSA Halo2Shell - Full Exploit Process Chain
+id: f822f1a8-cbb1-42b3-9e02-1742671562c5
+status: experimental
+description: >
+    Detects the full Halo2Shell process ancestry chain where w3wp.exe spawns
+    wkhtmltoimage.exe which then spawns cmd.exe, indicating exploitation of
+    HaloPSA email template preview for code execution.
+references:
+    - https://www.huntress.com/blog/halo2shell-halopsa
+author: Actioner
+date: 2026-12-28
+tags:
+    - attack.t1203
+    - attack.t1059.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\wkhtmltoimage.exe'
+        Image|endswith: '\cmd.exe'
+        CommandLine|contains: 'Attachments\SentItems'
+    condition: selection
+falsepositives:
+    - None expected in production environments
+level: critical

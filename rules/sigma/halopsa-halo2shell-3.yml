@@ -1,0 +1,21 @@
+title: HaloPSA Halo2Shell - Default Exploit User-Agent in Web Logs
+id: 3c607d0b-a6d2-42d0-a4bf-9d0cd99b8495
+status: experimental
+description: >
+    Detects the default Halo2Shell PoC user agent string in web server logs.
+    Attackers may change this value, but default PoC usage is a strong indicator.
+references:
+    - https://www.huntress.com/blog/halo2shell-halopsa
+author: Actioner
+date: 2026-12-28
+tags:
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-useragent|contains: 'Halo2Shell'
+    condition: selection
+falsepositives:
+    - Security researchers scanning with default PoC settings
+level: critical

@@ -1,0 +1,23 @@
+title: HaloPSA Halo2Shell - POST to EmailTemplate Preview Endpoint
+id: 0b09168d-dc00-40fb-953f-b4f0f120fe5b
+status: experimental
+description: >
+    Detects HTTP POST requests to the HaloPSA /api/EmailTemplate/preview endpoint,
+    which triggers code execution via wkhtmltoimage rendering in the Halo2Shell chain.
+references:
+    - https://www.huntress.com/blog/halo2shell-halopsa
+author: Actioner
+date: 2026-12-28
+tags:
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection_method:
+        cs-method: 'POST'
+    selection_uri:
+        cs-uri-stem|contains: '/api/EmailTemplate/preview'
+    condition: selection_method and selection_uri
+falsepositives:
+    - Legitimate HaloPSA administrator use of email template preview functionality
+level: high
