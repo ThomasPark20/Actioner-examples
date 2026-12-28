@@ -1,0 +1,17 @@
+# CVE-2026-149118: Apache ActiveMQ Classic WebSocket Unauthenticated RCE
+# Detection rules for exploitation via crafted Sec-WebSocket-Protocol header
+# Author: Actioner | Date: 2026-12-28
+#
+# Port note: These rules target port 61614 (default WS connector). If the broker
+# also runs a WSS connector on port 61615, duplicate these rules with the
+# destination port changed to 61615. Some deployments may use entirely custom ports.
+
+# Rule 1: VM Transport in Sec-WebSocket-Protocol
+# Detects WebSocket upgrade requests with vm:// in the Sec-WebSocket-Protocol
+# header -- the specific transport factory abuse used in CVE-2026-149118.
+alert http any any -> $HOME_NET 61614 (msg:"Actioner - ActiveMQ WebSocket Upgrade with VM Transport in Subprotocol (CVE-2026-149118)"; flow:established,to_server; http.method; content:"GET"; http.header; content:"Upgrade"; content:"websocket"; nocase; content:"Sec-WebSocket-Protocol"; content:"vm://"; fast_pattern; classtype:web-application-attack; reference:url,thehackernews.com/2026/12/critical-apache-activemq-flaw-allows.html; reference:cve,2026-149118; metadata:author Actioner, created_at 2026-12-28; sid:2100201; rev:1;)
+
+# Rule 2: brokerConfig in Sec-WebSocket-Protocol
+# Detects WebSocket upgrade requests with brokerConfig in the headers --
+# the VMTransportFactory query parameter used to load remote broker configuration.
+alert http any any -> $HOME_NET 61614 (msg:"Actioner - ActiveMQ WebSocket Subprotocol with brokerConfig Parameter (CVE-2026-149118)"; flow:established,to_server; http.method; content:"GET"; http.header; content:"Upgrade"; content:"websocket"; nocase; content:"Sec-WebSocket-Protocol"; content:"brokerConfig"; fast_pattern; classtype:web-application-attack; reference:url,blog.ostorlab.co/activemq-websocket-flaw-rce-cve-2026-149118.html; reference:cve,2026-149118; metadata:author Actioner, created_at 2026-12-28; sid:2100202; rev:1;)

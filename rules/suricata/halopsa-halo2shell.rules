@@ -1,0 +1,14 @@
+# HaloPSA Halo2Shell Suricata Rules
+# Reference: https://www.huntress.com/blog/halo2shell-halopsa
+# Author: Actioner
+# Date: 2026-12-28
+
+# Rule 1: Halo2Shell Default User-Agent
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - HaloPSA Halo2Shell Default User-Agent"; flow:established,to_server; http.user_agent; content:"Halo2Shell"; fast_pattern; classtype:web-application-attack; reference:url,www.huntress.com/blog/halo2shell-halopsa; metadata:author Actioner, created_at 2026-12-28; sid:2100201; rev:1;)
+
+# Rule 2: POST to /api/Tickets with sqllookup
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - HaloPSA Halo2Shell POST to /api/Tickets with sqllookup"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/api/Tickets"; nocase; fast_pattern; http.request_body; content:"sqllookup"; nocase; classtype:web-application-attack; reference:url,www.huntress.com/blog/halo2shell-halopsa; metadata:author Actioner, created_at 2026-12-28; sid:2100202; rev:1;)
+
+# Rule 3: POST to EmailTemplate Preview
+# Note: This rule fires on legitimate admin use of email template preview. Best deployed as a correlation indicator alongside other Halo2Shell rules.
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Actioner - HaloPSA Halo2Shell POST to EmailTemplate Preview"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/api/EmailTemplate/preview"; fast_pattern; classtype:web-application-attack; reference:url,www.huntress.com/blog/halo2shell-halopsa; metadata:author Actioner, created_at 2026-12-28; sid:2100203; rev:1;)
