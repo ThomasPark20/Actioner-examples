@@ -1,0 +1,34 @@
+title: MCP JSON-RPC tools/call Request to Command Execution Endpoint
+id: 4c5d6e7f-8a9b-4c0d-1e2f-3a4b5c6d7e8f
+status: experimental
+description: >
+    Detects HTTP POST requests to the /mcp endpoint containing
+    JSON-RPC tools/call method invocations for run_command or
+    run_script, which are the tool names exposed by the vulnerable
+    ByteDance mcp-server-commands package (CVE-2026-81735).
+references:
+    - https://pluto.security/blog/cvss-10-in-bytedance/
+    - https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution
+author: Actioner
+date: 2026-12-29
+tags:
+    - attack.t1190
+    - attack.t1059
+logsource:
+    category: webserver
+detection:
+    selection_path:
+        cs-uri-stem|endswith: '/mcp'
+    selection_method:
+        cs-method: 'POST'
+    selection_body:
+        cs-body|contains:
+            - 'tools/call'
+    selection_tool:
+        cs-body|contains:
+            - 'run_command'
+            - 'run_script'
+    condition: selection_path and selection_method and selection_body and selection_tool
+falsepositives:
+    - Legitimate MCP client applications making authorized tools/call requests
+level: high

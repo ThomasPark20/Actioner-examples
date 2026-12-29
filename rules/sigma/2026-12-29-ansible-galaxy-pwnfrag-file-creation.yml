@@ -1,0 +1,29 @@
+title: Ansible Galaxy Breach - Malicious pwnfrag Doc Fragment File Creation
+id: ee3eb0d1-9a48-4d72-9ab5-408a536b2987
+status: experimental
+description: >
+    Detects creation of the pwnfrag.py doc fragment file used in malicious
+    Ansible Galaxy collections from the December 2026 breach. The file
+    contained credential-stealing code executed during collection import.
+references:
+    - https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure
+    - https://lava.security/blog/ansible-galaxy-zero-day-breach
+author: Actioner
+date: 2026-12-29
+tags:
+    - attack.t1195.002
+    - attack.t1059.006
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection:
+        TargetFilename|endswith: '/pwnfrag.py'
+    filter_dev:
+        TargetFilename|contains:
+            - '/test/'
+            - '/tests/'
+    condition: selection and not filter_dev
+falsepositives:
+    - Custom Ansible development using the same filename (unlikely given distinctive name)
+level: high

@@ -1,0 +1,36 @@
+title: Vulnerable ByteDance MCP Server Process Execution
+id: 7a3b1c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d
+status: experimental
+description: >
+    Detects execution of ByteDance UI-TARS MCP server packages
+    (mcp-server-commands, mcp-server-filesystem, mcp-server-browser)
+    which are affected by CVE-2026-81735, a CVSS 10.0 missing
+    authentication vulnerability allowing unauthenticated command
+    execution when bound to all network interfaces.
+references:
+    - https://pluto.security/blog/cvss-10-in-bytedance/
+    - https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution
+    - https://thehackernews.com/2026/12/hackers-exploit-cvss-100-bytedance-ui.html
+author: Actioner
+date: 2026-12-29
+tags:
+    - attack.t1190
+    - attack.t1059.004
+logsource:
+    category: process_creation
+    product: linux
+detection:
+    selection_node:
+        Image|endswith:
+            - '/node'
+            - '/nodejs'
+    selection_server:
+        CommandLine|contains:
+            - 'mcp-server-commands'
+            - 'mcp-server-filesystem'
+            - 'mcp-server-browser'
+            - 'mcp-http-server'
+    condition: selection_node and selection_server
+falsepositives:
+    - Legitimate development use of these MCP servers with proper host binding and authentication
+level: medium
