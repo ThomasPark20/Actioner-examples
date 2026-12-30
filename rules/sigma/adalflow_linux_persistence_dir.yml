@@ -1,0 +1,26 @@
+title: AdalFlow Backdoor - Linux Persistence Directory Creation (/usr/lib/adl)
+id: 8d4b1e63-f7a2-4c98-b5d0-3a9e6c8f2d17
+status: experimental
+description: >
+    Detects file creation in /usr/lib/adl/ or /usr/share/doc/libpam-runtime/.adl/
+    directories used by the backdoored adalflow package for Linux root-level persistence.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://github.com/SylphAI-Inc/AdalFlow/issues/532
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1543.002
+    - attack.t1059.006
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection:
+        TargetFilename|startswith:
+            - '/usr/lib/adl/'
+            - '/usr/share/doc/libpam-runtime/.adl/'
+    condition: selection
+falsepositives:
+    - Unlikely; these are non-standard paths not used by legitimate packages
+level: high

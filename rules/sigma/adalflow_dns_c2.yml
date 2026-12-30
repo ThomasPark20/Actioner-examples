@@ -1,0 +1,27 @@
+title: AdalFlow Backdoor - DNS Query to C2 Domain (absolutelynotmalwaresite)
+id: 2b8f6e31-d4a7-4c59-b021-9f3e7a1c8d56
+status: experimental
+description: >
+    Detects DNS queries to C2 domains used by the backdoored adalflow PyPI package,
+    including holy-band-7e3d.absolutelynotmalwaresite.workers.dev,
+    muddy-hat-d7ca.absolutelynotmalwaresite.workers.dev, and
+    actlynotmalwaresite.ddns.net.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://github.com/SylphAI-Inc/AdalFlow/issues/532
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1071.001
+logsource:
+    category: dns_query
+detection:
+    selection:
+        QueryName|endswith:
+            - '.absolutelynotmalwaresite.workers.dev'
+            - '.actlynotmalwaresite.ddns.net'
+            - 'actlynotmalwaresite.ddns.net'
+    condition: selection
+falsepositives:
+    - Unlikely; these domains are attacker-controlled infrastructure
+level: critical

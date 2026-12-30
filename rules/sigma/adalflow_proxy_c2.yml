@@ -1,0 +1,24 @@
+title: AdalFlow Backdoor - HTTP Request to C2 Domains via Proxy
+id: 4f2a8c61-d9e3-4b75-a187-5c6d0e3f9b24
+status: experimental
+description: >
+    Detects HTTP connections to known adalflow C2 domains via web proxy logs.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://github.com/SylphAI-Inc/AdalFlow/issues/532
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1071.001
+    - attack.t1105
+logsource:
+    category: proxy
+detection:
+    selection_domain:
+        c-uri|contains:
+            - 'absolutelynotmalwaresite.workers.dev'
+            - 'actlynotmalwaresite.ddns.net'
+    condition: selection_domain
+falsepositives:
+    - Unlikely; these domains are attacker-controlled infrastructure
+level: high

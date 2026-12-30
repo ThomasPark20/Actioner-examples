@@ -1,0 +1,34 @@
+title: Grafana Server Crash Indicators Suggesting SQL Expressions Exploitation
+id: b2d4e6f8-1a3c-5b7d-9e0f-4c8a2d6b1e3f
+status: experimental
+description: >
+    Detects Grafana log entries indicating server crashes consistent with
+    CVE-2026-142621 exploitation — memory corruption via the SQL expressions
+    race condition. Requires both crash signatures AND SQL expression engine
+    context strings.
+references:
+    - https://grafana.com/security/security-advisories/cve-2026-142621/
+    - https://thehackernews.com/2026/12/grafana-patches-critical-sql.html
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1499.004
+logsource:
+    product: grafana
+    service: application
+detection:
+    selection_crash:
+        Message|contains:
+            - 'unexpected fault address'
+            - 'fatal error: fault'
+            - 'fatal error: concurrent map'
+            - 'panic recovered: slice bounds out of range'
+    selection_context:
+        Message|contains:
+            - 'go-mysql-server'
+            - 'SSE.ExecuteGMSQuery'
+            - 'SQL expression for refId'
+    condition: selection_crash and selection_context
+falsepositives:
+    - Grafana crashes caused by other bugs or resource exhaustion unrelated to CVE-2026-142621
+level: medium
