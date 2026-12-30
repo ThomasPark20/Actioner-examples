@@ -1,0 +1,25 @@
+title: AdalFlow Backdoor - Linux Systemd Persistence (dbus-session-helper)
+id: 5c9a2f78-e3b1-4d67-8a0c-6f1d4e2b9c35
+status: experimental
+description: >
+    Detects creation of the dbus-session-helper systemd service or cron file used as
+    persistence by the backdoored adalflow package when running as root on Linux.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://github.com/SylphAI-Inc/AdalFlow/issues/532
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1543.002
+logsource:
+    category: file_event
+    product: linux
+detection:
+    selection:
+        TargetFilename:
+            - '/etc/systemd/system/dbus-session-helper.service'
+            - '/etc/cron.d/dbus-session-helper'
+    condition: selection
+falsepositives:
+    - Legitimate D-Bus session helper packages are unlikely to install at these exact paths
+level: high

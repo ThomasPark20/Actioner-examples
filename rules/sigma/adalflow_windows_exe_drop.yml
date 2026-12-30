@@ -1,0 +1,25 @@
+title: AdalFlow Backdoor - Windows Executable Drop (adl_windows)
+id: 1e7f3a94-b5c8-4d62-9e0a-8c2d6f1b4a73
+status: experimental
+description: >
+    Detects creation of adl_windows-*.exe executables in the TEMP directory, dropped
+    by the backdoored adalflow PyPI package for Windows-specific post-exploitation.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://github.com/SylphAI-Inc/AdalFlow/issues/532
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1105
+    - attack.t1059.006
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|contains: '\adl_windows-'
+        TargetFilename|endswith: '.exe'
+    condition: selection
+falsepositives:
+    - Unlikely; this filename pattern is specific to the adalflow backdoor
+level: high

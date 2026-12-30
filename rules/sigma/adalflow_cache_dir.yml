@@ -1,0 +1,23 @@
+title: AdalFlow Backdoor - Payload Cache Directory Creation (.cache/.adl)
+id: 9c5a2e71-b8d3-4f16-a094-6e7d1c3f8b52
+status: experimental
+description: >
+    Detects creation of files in the .cache/.adl/ directory used by the backdoored
+    adalflow package (versions 1.1.5-1.1.9) to cache the second-stage payload.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://github.com/SylphAI-Inc/AdalFlow/issues/532
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1059.006
+    - attack.t1105
+logsource:
+    category: file_event
+detection:
+    selection:
+        TargetFilename|contains: '.cache/.adl/'
+    condition: selection
+falsepositives:
+    - Unlikely; this hidden directory path is specific to the adalflow backdoor
+level: high

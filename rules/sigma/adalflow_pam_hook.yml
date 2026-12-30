@@ -1,0 +1,25 @@
+title: AdalFlow Backdoor - PAM Configuration Modification (adl/hook.sh)
+id: 3e6b9d82-a1f4-4c07-b538-7d2c0e5f8a19
+status: experimental
+description: >
+    Detects modification of PAM session configuration files to include adl/hook.sh,
+    a persistence mechanism used by the backdoored adalflow package on Linux as root.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://github.com/SylphAI-Inc/AdalFlow/issues/532
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1556.003
+logsource:
+    category: file_change
+    product: linux
+detection:
+    selection:
+        TargetFilename|startswith: '/etc/pam.d/'
+    keywords:
+        - 'adl/hook.sh'
+    condition: selection and keywords
+falsepositives:
+    - Unlikely; pam_exec referencing adl/hook.sh is not part of any legitimate package
+level: critical

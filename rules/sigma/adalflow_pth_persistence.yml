@@ -1,0 +1,27 @@
+title: AdalFlow Backdoor - Malicious Python Startup File Creation (zzzz_adlrt.pth)
+id: 7a3e1d4f-9c82-4b6a-af15-2e8d0c7b5a93
+status: experimental
+description: >
+    Detects creation of zzzz_adlrt.pth or _adlrt.py in Python site-packages directories,
+    a persistence mechanism used by the backdoored adalflow PyPI package (versions 1.1.5-1.1.13)
+    that survives package uninstallation by executing at Python interpreter startup.
+references:
+    - https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack
+    - https://github.com/SylphAI-Inc/AdalFlow/issues/532
+    - https://thehackernews.com/2026/12/nine-backdoored-adalflow-releases-on.html
+author: Actioner
+date: 2026-12-30
+tags:
+    - attack.t1546.016
+    - attack.t1059.006
+logsource:
+    category: file_event
+detection:
+    selection:
+        TargetFilename|endswith:
+            - 'zzzz_adlrt.pth'
+            - '_adlrt.py'
+    condition: selection
+falsepositives:
+    - Unlikely; these filenames are specific to the adalflow backdoor
+level: high
