@@ -1,0 +1,90 @@
+title: Tarantula Stealer Masquerade Binary Execution from User-Writable Path
+id: 7c3a1e9b-4f2d-48a6-b5c7-9e1d3f8a2b6c
+status: experimental
+description: >
+    Detects execution of known Tarantula Stealer second-stage masquerade binary names
+    (wuauclt.exe, WUAssistant.exe, taskhostw.exe, winupdsvc.exe) from user-writable
+    directories rather than their legitimate system locations.
+references:
+    - https://threatmon.io/tarantula-stealer-malware-analysis/
+    - https://gbhackers.com/tarantula-stealer-malware/
+    - https://intel.threadlinqs.com/threat/TL-2026-9206
+author: Actioner
+date: 2026/12/31
+tags:
+    - attack.t1036.005
+    - attack.t1204.002
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_names:
+        Image|endswith:
+            - '\wuauclt.exe'
+            - '\WUAssistant.exe'
+            - '\taskhostw.exe'
+            - '\winupdsvc.exe'
+    filter_legit_paths:
+        Image|startswith:
+            - 'C:\Windows\System32\'
+            - 'C:\Windows\SysWOW64\'
+    condition: selection_names and not filter_legit_paths
+falsepositives:
+    - Custom Windows update utilities with matching names in non-standard paths
+level: high
+---
+title: Tarantula Stealer Staging Directory Creation
+id: 2d8e4f1a-6b3c-49d5-a7e2-1c0f9d5b8a3e
+status: experimental
+description: >
+    Detects creation of files in directories matching Tarantula Stealer staging
+    folder naming patterns (eni_dump_ or elysian_tmp_ prefixes) typically created
+    under TEMP directories during credential harvesting.
+references:
+    - https://threatmon.io/tarantula-stealer-malware-analysis/
+    - https://intel.threadlinqs.com/threat/TL-2026-9206
+author: Actioner
+date: 2026/12/31
+tags:
+    - attack.t1005
+    - attack.t1560
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection:
+        TargetFilename|contains:
+            - '\eni_dump_'
+            - '\elysian_tmp_'
+    condition: selection
+falsepositives:
+    - Unlikely; distinctive naming pattern specific to Tarantula/Elysian stealer family
+level: high
+---
+title: Tarantula Stealer Exfiltration POST to /api/ingest
+id: 9f5b2c8d-3a1e-47f6-b4d9-6e0c7a2f1d5b
+status: experimental
+description: >
+    Detects HTTP POST requests to the /api/ingest endpoint used by Tarantula Stealer
+    for exfiltrating collected credential archives to operator panels.
+references:
+    - https://threatmon.io/tarantula-stealer-malware-analysis/
+    - https://gbhackers.com/tarantula-stealer-malware/
+author: Actioner
+date: 2026/12/31
+tags:
+    - attack.t1567
+    - attack.t1071.001
+logsource:
+    category: proxy
+detection:
+    selection_method:
+        cs-method: 'POST'
+    selection_uri:
+        cs-uri-stem|endswith: '/api/ingest'
+    selection_content:
+        cs-content-type|contains: 'multipart/form-data'
+    condition: selection_method and selection_uri and selection_content
+falsepositives:
+    - Legitimate applications using /api/ingest as an endpoint with multipart form-data
+level: medium
