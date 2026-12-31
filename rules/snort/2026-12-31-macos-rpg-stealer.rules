@@ -1,0 +1,7 @@
+alert http $HOME_NET any -> 196.251.107.17 8443 (msg:"Actioner - RPG Stealer C2 Agent Task Polling"; flow:established, to_server; http_uri; content:"/api/agent/tasks", fast_pattern; classtype:trojan-activity; reference:url,www.jamf.com/blog/rpg-stealer-signed-macos-stealer/; metadata:author Actioner, created 2026-12-31; sid:2100101; rev:2;)
+
+alert http $HOME_NET any -> 196.251.107.17 8443 (msg:"Actioner - RPG Stealer C2 Heartbeat Beacon"; flow:established, to_server; http_uri; content:"/api/agent/heartbeat", fast_pattern; classtype:trojan-activity; reference:url,www.jamf.com/blog/rpg-stealer-signed-macos-stealer/; metadata:author Actioner, created 2026-12-31; sid:2100102; rev:2;)
+
+alert http $HOME_NET any -> 196.251.107.17 8443 (msg:"Actioner - RPG Stealer C2 Task Result Upload"; flow:established, to_server; http_uri; content:"/api/agent/task_result", fast_pattern; classtype:trojan-activity; reference:url,www.jamf.com/blog/rpg-stealer-signed-macos-stealer/; metadata:author Actioner, created 2026-12-31; sid:2100103; rev:2;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET 8443 (msg:"Actioner - RPG Stealer HVNC WebSocket Upgrade"; flow:established, to_server; http_uri; content:"/ws/hvnc", fast_pattern; classtype:trojan-activity; reference:url,www.jamf.com/blog/rpg-stealer-signed-macos-stealer/; metadata:author Actioner, created 2026-12-31; sid:2100104; rev:1;)

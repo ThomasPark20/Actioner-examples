@@ -1,0 +1,76 @@
+title: macOS RPG Stealer Agent Execution via Chrome.Updater
+id: 7c3f8a1e-4b2d-4e9f-a6c8-1d5e3f7b9a0c
+status: experimental
+description: >
+    Detects execution of the RPG Stealer agent binary masquerading as Chrome.Updater
+    by image name or malware-specific command-line flags (--notes-worker, --fda-probe).
+references:
+    - https://www.jamf.com/blog/rpg-stealer-signed-macos-stealer/
+    - https://thehackernews.com/2026/12/new-macos-rpg-stealer-poses-as-chrome.html
+author: Actioner
+date: 2026/12/31
+tags:
+    - attack.t1036
+    - attack.t1204.002
+logsource:
+    category: process_creation
+    product: macos
+detection:
+    selection_image:
+        Image|endswith: '/Chrome.Updater'
+    selection_args_specific:
+        CommandLine|contains:
+            - '--notes-worker'
+            - '--fda-probe'
+    condition: selection_image or selection_args_specific
+falsepositives:
+    - Legitimate software using the name Chrome.Updater is not known to exist
+level: high
+---
+title: macOS RPG Stealer LaunchAgent Persistence
+id: 9a2e5d8c-1f4b-4a7e-b3d6-8c0f2e5a9d1b
+status: experimental
+description: >
+    Detects creation of the RPG Stealer LaunchAgent plist (Chrome.Updater.plist)
+    in the user LaunchAgents directory, used for persistence with the label
+    com.apple.systemservices.launcher.
+references:
+    - https://www.jamf.com/blog/rpg-stealer-signed-macos-stealer/
+author: Actioner
+date: 2026/12/31
+tags:
+    - attack.t1543.001
+logsource:
+    category: file_event
+    product: macos
+detection:
+    selection:
+        TargetFilename|endswith: '/Library/LaunchAgents/Chrome.Updater.plist'
+    condition: selection
+falsepositives:
+    - No known legitimate use of this plist name
+level: high
+---
+title: macOS RPG Stealer Application Support Directory Creation
+id: b4d1c7e9-3a5f-4d8e-9b2c-6e0a1f8d4c3b
+status: experimental
+description: >
+    Detects file creation within the Chrome.Updater Application Support directory,
+    including the agent lock file, instance state, and outbox used by RPG Stealer.
+references:
+    - https://www.jamf.com/blog/rpg-stealer-signed-macos-stealer/
+author: Actioner
+date: 2026/12/31
+tags:
+    - attack.t1005
+    - attack.t1074
+logsource:
+    category: file_event
+    product: macos
+detection:
+    selection:
+        TargetFilename|contains: '/Library/Application Support/Chrome.Updater/'
+    condition: selection
+falsepositives:
+    - No known legitimate software uses this directory name
+level: high
