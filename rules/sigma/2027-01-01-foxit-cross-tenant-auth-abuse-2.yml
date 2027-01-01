@@ -1,0 +1,35 @@
+title: Foxit Cross-Tenant Auth Abuse - Multi-Resource OAuth Token Requests
+id: 943df771-6bf3-43f1-b1b0-c6331de7da10
+status: experimental
+description: >
+    Detects Entra ID service principal sign-ins targeting high-value Azure resource
+    scopes (Key Vault, Azure Resource Manager, Exchange Online) that were observed
+    in the second pass of the Foxit Admin Console cross-tenant auth abuse campaign.
+    After confirming stolen client secrets worked via Microsoft Graph, attackers
+    requested tokens for Azure RM, Key Vault, Storage, Cognitive Services, ML,
+    and Exchange Online.
+references:
+    - https://thehackernews.com/2027/01/foxit-confirms-admin-console-breach.html
+author: Actioner
+date: 2027/01/01
+tags:
+    - attack.t1078.004
+    - attack.t1528
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection_resources:
+        ResourceDisplayName:
+            - 'Azure Key Vault'
+            - 'Windows Azure Service Management API'
+            - 'Azure Storage'
+            - 'Azure Cognitive Services'
+            - 'Azure Machine Learning'
+            - 'Office 365 Exchange Online'
+    selection_ua:
+        UserAgent: 'python-requests/2.34.2'
+    condition: selection_resources and selection_ua
+falsepositives:
+    - Legitimate service principals using python-requests/2.34.2 to access these Azure resources
+level: medium

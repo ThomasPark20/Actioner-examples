@@ -1,0 +1,39 @@
+title: SOGo WebServerResources Path Traversal Attempt (CVE-2026-160795)
+id: 9a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d
+status: experimental
+description: >
+    Detects HTTP requests targeting the SOGo WebServerResources handler with
+    path components containing directory traversal characters (backslash or
+    dot-dot sequences). This targets the specific vulnerable code path in
+    SOPE WOResourceRequestHandler where resource names containing / or \
+    were not validated, allowing reads outside the resource directories.
+    The fix (Alinto/sope commit 3f9f2e9) rejects resource names with these
+    characters. This rule complements the encoded-sequence rule by catching
+    traversal in decoded or partially decoded form in logs that normalize URIs.
+references:
+    - https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b
+    - https://github.com/Alinto/sope/commit/3f9f2e9
+    - https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html
+author: Actioner
+date: 2027/01/01
+tags:
+    - attack.t1190
+    - attack.t1083
+logsource:
+    category: webserver
+detection:
+    selection_sogo:
+        cs-uri-stem|contains:
+            - '/SOGo/'
+            - '/sogo/'
+    selection_webserverresources:
+        cs-uri-stem|contains: 'WebServerResources'
+    selection_traversal:
+        cs-uri-stem|contains:
+            - '..'
+            - '%5c'
+            - '%00'
+    condition: selection_sogo and selection_webserverresources and selection_traversal
+falsepositives:
+    - Authorized penetration testing tools scanning SOGo endpoints
+level: high

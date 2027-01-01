@@ -1,0 +1,45 @@
+title: SOGo Unauthenticated Path Traversal via Encoded Sequences (CVE-2026-160795)
+id: 8f1a2b3c-4d5e-6f7a-8b9c-0d1e2f3a4b5c
+status: experimental
+description: >
+    Detects HTTP requests to SOGo web endpoints containing encoded path
+    traversal sequences used to exploit CVE-2026-160795, an unauthenticated
+    file read in the SOPE WOResourceRequestHandler. Attackers use URL-encoded
+    backslashes (%5c, %255c), null bytes (%00), and encoded directory traversal
+    (%2f..%2f, %252f..%252f) to read files from the SOGo container, including
+    Dovecot master credentials that grant access to every mailbox on the server.
+references:
+    - https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b
+    - https://github.com/mailcow/mailcow-dockerized/pull/7866
+    - https://github.com/Alinto/sope/commit/3f9f2e9
+    - https://thehackernews.com/2026/12/mailcow-warns-of-attacks-targeting-sogo.html
+author: Actioner
+date: 2027/01/01
+tags:
+    - attack.t1190
+    - attack.t1083
+    - attack.t1552.001
+logsource:
+    category: webserver
+detection:
+    selection_sogo_endpoint:
+        cs-uri-stem|contains:
+            - '/SOGo/'
+            - '/sogo/'
+    selection_traversal_encoded:
+        cs-uri-stem|contains:
+            - '%5c'
+            - '%255c'
+            - '%00'
+            - '%252f'
+            - '%2f..'
+            - '..%2f'
+            - '%252f..'
+            - '..%252f'
+            - '%2e%2e'
+            - '%252e%252e'
+    condition: selection_sogo_endpoint and selection_traversal_encoded
+falsepositives:
+    - Legitimate SOGo URLs containing URL-encoded characters (unlikely to contain backslash or null byte encodings)
+    - Web vulnerability scanners performing authorized penetration testing
+level: high
