@@ -3,7 +3,8 @@
 Prepared by: Actioner (CTI / Detection Engineering)
 Classification: TLP:CLEAR
 Date: 2027-01-01
-Version: 1.0 (DRAFT)
+Version: 1.0
+<!-- revision: promoted from DRAFT to 1.0 after critic review -->
 
 ## Executive Summary
 
@@ -101,8 +102,9 @@ The attack used legitimate OAuth client_credentials flow, which is the standard 
 |-----|-----------|-------------------|
 | T1078.004 | Valid Accounts: Cloud Accounts | Attacker authenticates using stolen application credentials (client_id + client_secret) to Entra ID as a legitimate service principal |
 | T1528 | Steal Application Access Token | OAuth tokens requested for Graph, ARM, Key Vault, Storage, Cognitive Services, ML, and Exchange Online using compromised app credentials |
-| T1087.004 | Account Discovery: Cloud Account | Microsoft Graph token requests used to validate credentials and potentially enumerate directory objects |
-| T1538 | Cloud Service Dashboard | Foxit Admin Console (cloud management platform) exploited to access customer integration settings and credentials |
+| T1087.004 | Account Discovery: Cloud Account | Microsoft Graph token requests used to validate credentials — no direct directory enumeration observed; potential only |
+| T1199 | Trusted Relationship | Foxit held delegated Entra ID credentials for customer tenants; compromise of the vendor's Admin Console exposed these trust relationships |
+<!-- revision: replaced T1538 (Cloud Service Dashboard) with T1199 (Trusted Relationship) per critic — vendor held delegated creds. Qualified T1087.004 as potential-only (no enumeration observed). -->
 
 ## Impact Assessment
 
@@ -120,7 +122,8 @@ The impact is significant across multiple dimensions:
 
 ### Immediate Detection
 
-1. **Query Entra ID sign-in logs** for sign-ins from IP `149.88.98.71` targeting Foxit-associated enterprise application registrations.
+1. **Query Entra ID sign-in logs** for sign-ins from IP `149.88.98[.]71` targeting Foxit-associated enterprise application registrations.
+<!-- revision: defanged IP in prose per critic -->
 2. **Search for `python-requests/` User-Agent** in Entra ID sign-in logs for service principal authentications — this is atypical for legitimate Foxit application traffic.
 3. **Review token issuance** for the Foxit app registration: look for tokens issued for Azure RM, Key Vault, Storage, Cognitive Services, ML, or Exchange Online that were not expected.
 
@@ -174,45 +177,13 @@ falsepositives:
 level: high
 ```
 
-### Sigma: Suspicious python-requests User-Agent in Entra ID OAuth Sign-In
-Detects Entra ID sign-ins using a python-requests User-Agent string, atypical for legitimate application OAuth flows. Broader behavioral rule; tune for environments with legitimate python-requests automation.
-**Status:** compile ✅ compiles · confidence: medium
-<!-- audit: sigma convert splunk exit 0, log_scale exit 0. sigma check not run (MITRE ATT&CK data unreachable — network issue). Splunk output: UserAgent="python-requests/*". Medium confidence: python-requests is common in automation; FP rate depends on environment. Best paired with IP or scope filters. -->
-```yaml
-title: Suspicious python-requests User-Agent in Entra ID OAuth Sign-In
-id: 093db25d-688e-467b-abed-925447961ed8
-status: experimental
-description: >
-    Detects Entra ID sign-ins using a python-requests user agent string, as
-    observed in the Foxit Admin Console cross-tenant auth abuse campaign where
-    the attacker used python-requests/2.34.2 to automate OAuth token requests
-    across 100 tenants. While python-requests is used by legitimate automation,
-    it is atypical in interactive or application OAuth sign-in flows and warrants
-    investigation when seen against enterprise app registrations.
-references:
-    - https://thehackernews.com/2027/01/foxit-confirms-admin-console-breach.html
-author: Actioner
-date: 2027/01/01
-tags:
-    - attack.t1078.004
-    - attack.t1528
-logsource:
-    product: azure
-    service: signinlogs
-detection:
-    selection:
-        UserAgent|startswith: 'python-requests/'
-    condition: selection
-falsepositives:
-    - Automated CI/CD pipelines or monitoring tools using python-requests for legitimate OAuth token acquisition
-    - Internal scripts performing directory sync or provisioning via service principal authentication
-level: medium
-```
+<!-- revision: DROPPED Sigma rule "Suspicious python-requests User-Agent in Entra ID OAuth Sign-In" — generic python-requests UA rule fires on all automation scripts, not advisory-specific. -->
 
 ### Sigma: Foxit Cross-Tenant Auth Abuse - Multi-Resource OAuth Token Requests
 Detects Entra ID sign-ins with a python-requests User-Agent targeting high-value Azure resource scopes observed in the campaign's second pass. Combines behavioral and IOC elements for higher fidelity.
-**Status:** compile ✅ compiles · confidence: high
-<!-- audit: sigma convert splunk exit 0, log_scale exit 0. sigma check not run (MITRE ATT&CK data unreachable — network issue). Splunk output: (ResourceDisplayName IN ("Azure Key Vault", "Windows Azure Service Management API", "Azure Storage", "Azure Cognitive Services", "Azure Machine Learning", "Office 365 Exchange Online")) UserAgent="python-requests/*". Removed |exists modifier that caused LogScale error; replaced with direct field matching. High confidence: combination of python-requests UA + sensitive resource scopes is highly unusual. -->
+**Status:** compile ✅ compiles · confidence: medium
+<!-- audit: sigma convert splunk exit 0, log_scale exit 0. sigma check not run (MITRE ATT&CK data unreachable — network issue). Splunk output: (ResourceDisplayName IN (...)) UserAgent="python-requests/2.34.2". Medium confidence: exact UA version narrows scope but legitimate python-requests/2.34.2 use is possible. -->
+<!-- revision: narrowed UA from startswith 'python-requests/' to exact 'python-requests/2.34.2'; downgraded confidence from high to medium per critic. -->
 ```yaml
 title: Foxit Cross-Tenant Auth Abuse - Multi-Resource OAuth Token Requests
 id: 943df771-6bf3-43f1-b1b0-c6331de7da10
@@ -244,11 +215,11 @@ detection:
             - 'Azure Machine Learning'
             - 'Office 365 Exchange Online'
     selection_ua:
-        UserAgent|startswith: 'python-requests/'
+        UserAgent: 'python-requests/2.34.2'
     condition: selection_resources and selection_ua
 falsepositives:
-    - Legitimate service principals using python-requests to access these Azure resources
-level: high
+    - Legitimate service principals using python-requests/2.34.2 to access these Azure resources
+level: medium
 ```
 
 ### Suricata: Foxit Cross-Tenant Auth Abuse - Known Attacker IP (Outbound)
@@ -292,8 +263,9 @@ Organizations should treat third-party app registrations in Entra ID with the sa
 ## Sources
 
 - [The Hacker News — Foxit Confirms Admin Console Breach, Urges Microsoft Entra Users to Revoke App Secrets](https://thehackernews.com/2027/01/foxit-confirms-admin-console-breach.html) — primary reporting by Ravie Lakshmanan (Jan 1, 2027)
-- [Huntress observations](https://thehackernews.com/2027/01/foxit-confirms-admin-console-breach.html) — sign-in metrics (591 sign-ins, 100 tenants, 16 minutes) cited via The Hacker News reporting
-- [Foxit advisory](https://thehackernews.com/2027/01/foxit-confirms-admin-console-breach.html) — vendor disclosure confirming cross-tenant authorization vulnerability and emergency hotfix
+- [Huntress observations](https://thehackernews.com/2027/01/foxit-confirms-admin-console-breach.html) — sign-in metrics (591 sign-ins, 100 tenants, 16 minutes) (cited via The Hacker News; no direct URL available)
+- [Foxit advisory](https://thehackernews.com/2027/01/foxit-confirms-admin-console-breach.html) — vendor disclosure confirming cross-tenant authorization vulnerability and emergency hotfix (cited via The Hacker News; no direct URL available)
+<!-- revision: marked Huntress and Foxit sources as secondary citations per critic -->
 
 ---
 *Report generated by Actioner*

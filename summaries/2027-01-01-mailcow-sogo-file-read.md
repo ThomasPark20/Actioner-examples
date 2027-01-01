@@ -3,7 +3,8 @@
 Prepared by: Actioner
 Classification: TLP:CLEAR
 Date: 2027-01-01
-Version: 1.0 (DRAFT)
+Version: 1.0
+<!-- revision: promoted from DRAFT to 1.0 after critic review -->
 
 ## Executive Summary
 
@@ -68,7 +69,8 @@ The attack targets the SOGo `WebServerResources` handler, accessible via the pub
 
 ### Exploitation Path to Dovecot Master Credentials
 
-1. **Initial Access:** Attacker sends a crafted HTTP request to the public SOGo endpoint (e.g., `https://mail.target[.]com/SOGo/WebServerResources/%252f..%252f..%252f..%252fetc/dovecot/master-users`) with encoded path traversal to read files from the SOGo container filesystem.
+1. **Initial Access:** Attacker sends a crafted HTTP request to the public SOGo endpoint (e.g., <!-- revision: defanged protocol from https:// to hxxps:// -->
+`hxxps://mail.target[.]com/SOGo/WebServerResources/%252f..%252f..%252f..%252fetc/dovecot/master-users`) with encoded path traversal to read files from the SOGo container filesystem.
 2. **Credential Extraction:** The SOGo container stores the Dovecot master credential in its configuration. The attacker reads this file to obtain the master user password.
 3. **Mailbox Access:** Using the Dovecot master credential, the attacker authenticates via IMAP (port 993/143) as the master user on behalf of any mailbox account, gaining full read/write access to all email on the server.
 
@@ -138,7 +140,8 @@ In Dovecot logs, look for:
 | T1190 | Exploit Public-Facing Application | Exploitation of SOGo web interface path traversal to gain unauthenticated file read |
 | T1083 | File and Directory Discovery | Traversing the SOGo container filesystem to locate credential files |
 | T1552.001 | Unsecured Credentials: Credentials In Files | Reading the Dovecot master credential file from the container filesystem |
-| T1078.001 | Valid Accounts: Default Accounts | Using the extracted Dovecot master credential to authenticate as any mailbox user |
+<!-- revision: changed T1078.001 to T1078.003 — Dovecot master credential is a local/service account, not a default account -->
+| T1078.003 | Valid Accounts: Local Accounts | Using the extracted Dovecot master credential (a local service account) to authenticate as any mailbox user |
 
 ## Impact Assessment
 
@@ -322,18 +325,22 @@ alert http any any -> $HOME_NET any (msg:"Actioner - SOGo Path Traversal via Dou
 alert http any any -> $HOME_NET any (msg:"Actioner - SOGo Path Traversal via Encoded Forward Slash in Path (CVE-2026-160795)"; flow:established,to_server; http.uri.raw; content:"/SOGo/"; nocase; content:"%252f"; nocase; classtype:web-application-attack; reference:url,github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b; reference:cve,2026-160795; metadata:author Actioner, created_at 2027-01-01, affected_product mailcow_SOGo; sid:2200006; rev:1;)
 ```
 
+<!-- revision: added SID overlap deployment note per critic -->
+> **Deployment note — SID overlap:** SID 2200005 (double-encoded dot-dot) and SID 2200006 (double-encoded forward slash) overlap: every URI that triggers 2200005 will also fire 2200006 because both match on `%252f` within a `/SOGo/` request, but 2200005 additionally requires `..` after `%252f`. Operators can suppress SID 2200006 when SID 2200005 fires on the same flow, or threshold SID 2200006 if alert volume is a concern.
+
 ### Snort: SOGo Path Traversal via Encoded Sequences (CVE-2026-160795)
 
 Snort equivalents of the Suricata rules using underscore-notation sticky buffers. **Caveat:** Uses `http_raw_uri` for raw URI inspection to avoid normalization of traversal sequences.
 
 <!-- audit: compile-status ⚠️ uncompiled (structural check only — snort not installed); two rules use http_raw_uri for raw URI matching; content matches for /SOGo/ and encoded traversal patterns; flow:established,to_server present; sid range 2100001-2100002; msg prefixed with Actioner -->
+<!-- revision: capped confidence to medium (uncompiled); fixed SID 2100001 msg to match content (removed "or Null Byte" — rule only matches %5c) -->
 
-compile-status: ⚠️ uncompiled (structural check only) | confidence: high
+compile-status: ⚠️ uncompiled (structural check only) | confidence: medium
 
 ```
 # Snort rules for SOGo/SOPE unauthenticated path traversal (CVE-2026-160795)
 
-alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - SOGo Path Traversal via Encoded Backslash or Null Byte (CVE-2026-160795)"; flow:established,to_server; content:"/SOGo/"; nocase; http_raw_uri; content:"%5c"; nocase; http_raw_uri; classtype:web-application-attack; reference:url,github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b; reference:cve,2026-160795; sid:2100001; rev:1;)
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - SOGo Path Traversal via Encoded Backslash in SOGo URI (CVE-2026-160795)"; flow:established,to_server; content:"/SOGo/"; nocase; http_raw_uri; content:"%5c"; nocase; http_raw_uri; classtype:web-application-attack; reference:url,github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b; reference:cve,2026-160795; sid:2100001; rev:1;)
 
 alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - SOGo Path Traversal via Encoded Directory Traversal (CVE-2026-160795)"; flow:established,to_server; content:"/SOGo/"; nocase; http_raw_uri; content:"%2f..%2f"; nocase; http_raw_uri; classtype:web-application-attack; reference:url,github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b; reference:cve,2026-160795; sid:2100002; rev:1;)
 ```

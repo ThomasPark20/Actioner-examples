@@ -1,0 +1,5 @@
+# Snort rules for SOGo/SOPE unauthenticated path traversal (CVE-2026-160795)
+
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - SOGo Path Traversal via Encoded Backslash in SOGo URI (CVE-2026-160795)"; flow:established,to_server; content:"/SOGo/"; nocase; http_raw_uri; content:"%5c"; nocase; http_raw_uri; classtype:web-application-attack; reference:url,github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b; reference:cve,2026-160795; sid:2100001; rev:1;)
+
+alert tcp any any -> $HOME_NET $HTTP_PORTS (msg:"Actioner - SOGo Path Traversal via Encoded Directory Traversal (CVE-2026-160795)"; flow:established,to_server; content:"/SOGo/"; nocase; http_raw_uri; content:"%2f..%2f"; nocase; http_raw_uri; classtype:web-application-attack; reference:url,github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b; reference:cve,2026-160795; sid:2100002; rev:1;)
