@@ -1,0 +1,26 @@
+title: EtherHiding C2 Domain DNS Queries
+id: a3f1c8e2-7d4b-4e9a-b6c1-8f2e3a4d5b6c
+status: experimental
+description: Detects DNS queries to known command-and-control domains associated with EtherHiding blockchain C2 campaigns (Aeternum, ClearFake).
+references:
+    - https://unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/
+    - https://gbhackers.com/hide-malware-command-and-control-servers/
+author: CTI Analyst (DRAFT)
+date: 2027-01-02
+tags:
+    - attack.command_and_control
+    - attack.t1071.001
+    - attack.t1102.001
+logsource:
+    category: dns
+detection:
+    selection:
+        query|endswith:
+            - 'enter-pverif-code.info'
+            - 'cdnjsdelivr.beer'
+            - 'legsotier.us'
+            - 'reservedljsu1.my'
+    condition: selection
+falsepositives:
+    - Unlikely, these are attacker-controlled domains
+level: high

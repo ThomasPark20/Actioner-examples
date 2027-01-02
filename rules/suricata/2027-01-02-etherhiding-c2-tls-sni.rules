@@ -1,0 +1,7 @@
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"ETHERHIDING TLS SNI Match - Aeternum C2 Domain enter-pverif-code.info"; flow:established,to_server; tls.sni; content:"enter-pverif-code.info"; sid:2027010206; rev:1; metadata:created_at 2027_01_02, updated_at 2027_01_02; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"ETHERHIDING TLS SNI Match - Aeternum C2 Domain cdnjsdelivr.beer"; flow:established,to_server; tls.sni; content:"cdnjsdelivr.beer"; sid:2027010207; rev:1; metadata:created_at 2027_01_02, updated_at 2027_01_02; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"ETHERHIDING TLS SNI Match - ClearFake Stage Domain legsotier.us"; flow:established,to_server; tls.sni; content:"legsotier.us"; sid:2027010208; rev:1; metadata:created_at 2027_01_02, updated_at 2027_01_02; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"ETHERHIDING TLS SNI Match - ClearFake Stage Domain reservedljsu1.my"; flow:established,to_server; tls.sni; content:"reservedljsu1.my"; sid:2027010209; rev:1; metadata:created_at 2027_01_02, updated_at 2027_01_02; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)

@@ -1,0 +1,11 @@
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"ETHERHIDING C2 HTTP Request to enter-pverif-code.info"; flow:established,to_server; content:"Host|3a| "; nocase; content:"enter-pverif-code.info"; nocase; distance:0; classtype:trojan-activity; sid:2027010210; rev:1; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"ETHERHIDING C2 HTTP Request to cdnjsdelivr.beer"; flow:established,to_server; content:"Host|3a| "; nocase; content:"cdnjsdelivr.beer"; nocase; distance:0; classtype:trojan-activity; sid:2027010211; rev:1; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert tcp $HOME_NET any -> 176.46.158.52 $HTTP_PORTS (msg:"ETHERHIDING Aeternum C2 IP 176.46.158.52"; flow:established,to_server; classtype:trojan-activity; sid:2027010212; rev:1; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert tcp $HOME_NET any -> 31.172.80.212 $HTTP_PORTS (msg:"ETHERHIDING Aeternum C2 IP 31.172.80.212"; flow:established,to_server; classtype:trojan-activity; sid:2027010213; rev:1; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"ETHERHIDING ClearFake Stage HTTP Request to legsotier.us"; flow:established,to_server; content:"Host|3a| "; nocase; content:"legsotier.us"; nocase; distance:0; classtype:trojan-activity; sid:2027010214; rev:1; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (msg:"ETHERHIDING ClearFake Stage HTTP Request to reservedljsu1.my"; flow:established,to_server; content:"Host|3a| "; nocase; content:"reservedljsu1.my"; nocase; distance:0; classtype:trojan-activity; sid:2027010215; rev:1; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
