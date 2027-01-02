@@ -1,0 +1,27 @@
+title: DNS Query to oast.pro Exfiltration Domain (ProjectDiscovery Supply Chain Attack)
+id: b2d4f9e3-5c8e-4fa2-c6b4-ae3f201d9b7c
+status: experimental
+description: >
+  Detects DNS queries to oast.pro subdomains used as exfiltration endpoints
+  in the nuclei-templates v10.5.6 supply chain attack. Specific indicators
+  include dcrimbh62edsk9d8b9e0os7fbosxgc3nn.oast.pro and
+  d2db8ccvzt3wqkv8rdu7t9wcmiq5sfy3u.oast.pro.
+references:
+  - https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates
+  - https://stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing
+author: CTI Analyst (DRAFT)
+date: 2027-01-02
+tags:
+  - attack.exfiltration
+  - attack.t1048
+logsource:
+  category: dns_query
+detection:
+  selection_specific:
+    QueryName|endswith:
+      - 'dcrimbh62edsk9d8b9e0os7fbosxgc3nn.oast.pro'
+      - 'd2db8ccvzt3wqkv8rdu7t9wcmiq5sfy3u.oast.pro'
+  condition: selection_specific
+falsepositives:
+  - Legitimate use of ProjectDiscovery interactsh oast.pro infrastructure during authorized penetration testing
+level: critical
