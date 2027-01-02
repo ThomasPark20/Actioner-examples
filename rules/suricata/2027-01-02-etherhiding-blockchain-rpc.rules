@@ -1,0 +1,17 @@
+# ETHERHIDING Blockchain JSON-RPC Detection Rules
+# Caveat: These rules inspect HTTP request bodies and require TLS termination/inspection
+# to fire on HTTPS traffic to blockchain RPC endpoints. Without TLS inspection, only
+# plaintext HTTP JSON-RPC calls (uncommon) will be detected.
+# audit: rev3 -- added contract address content matches per critic review to reduce FPs;
+# audit: dropped SID 2027010203 (ClearFake get() selector 0x6d4ce63c) due to massive FP
+# audit: volume from generic get() being one of the most common Solidity functions.
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"ETHERHIDING Blockchain JSON-RPC eth_call with Aeternum getDomain Selector"; flow:established,to_server; http.method; content:"POST"; http.content_type; content:"application/json"; http.request_body; content:"eth_call"; content:"0xb68d1809"; content:"04E25a563f159308FC3E15fE9Ccc9D2CF623D0cc"; nocase; sid:2027010201; rev:3; metadata:created_at 2027_01_02, updated_at 2027_01_02; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"ETHERHIDING Blockchain JSON-RPC eth_call Smargaft Function Selector"; flow:established,to_server; http.method; content:"POST"; http.content_type; content:"application/json"; http.request_body; content:"eth_call"; content:"0xd7ec3ad7"; content:"df2208d4902aa1ec9a0957132ca86a4e1d40455b"; nocase; sid:2027010202; rev:3; metadata:created_at 2027_01_02, updated_at 2027_01_02; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"ETHERHIDING Blockchain JSON-RPC eth_call ErrTraffic Function Selector"; flow:established,to_server; http.method; content:"POST"; http.content_type; content:"application/json"; http.request_body; content:"eth_call"; content:"0x38bcdc1c"; content:"08207B087F61d7e95E441E15fd6d40BEfd6eD308"; nocase; sid:2027010204; rev:3; metadata:created_at 2027_01_02, updated_at 2027_01_02; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)
+
+# audit: eth_call with state-changing selector updateDomain is a read-only simulation;
+# audit: the malware uses eth_call (not a transaction) to read the current domain value.
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"ETHERHIDING Blockchain JSON-RPC eth_call updateDomain Selector"; flow:established,to_server; http.method; content:"POST"; http.content_type; content:"application/json"; http.request_body; content:"eth_call"; content:"0xb249cd2d"; content:"04E25a563f159308FC3E15fE9Ccc9D2CF623D0cc"; nocase; sid:2027010205; rev:3; metadata:created_at 2027_01_02, updated_at 2027_01_02; classtype:trojan-activity; reference:url,unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/;)

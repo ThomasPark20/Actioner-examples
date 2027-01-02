@@ -1,0 +1,31 @@
+title: EtherHiding Aeternum Loader Process Creation
+id: b4e2d9f3-8e5c-5fa0-c7d2-9a3f4b5e6c7d
+status: experimental
+description: Detects process creation events matching known Aeternum botnet loader or payload hashes, or network indicators in command lines, associated with EtherHiding blockchain C2 campaigns.
+references:
+    - https://unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/
+author: CTI Analyst (DRAFT)
+date: 2027-01-02
+tags:
+    - attack.execution
+    - attack.t1105
+    - attack.t1102.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_loader:
+        Hashes|contains:
+            - '5bfb25b8255b61e5ffdf6804451534bcfa9f1dfd225e6c8cdcefb5f50d846898'
+    selection_payload:
+        Hashes|contains:
+            - '1505eda3da68e2ff9919b55a31018bd30a991236f041aee835f3bc4e430ce505'
+    selection_network:
+        CommandLine|contains:
+            - '127.0.0.1:7101'
+            - 'enter-pverif-code.info'
+            - 'cdnjsdelivr.beer'
+    condition: selection_loader or selection_payload or selection_network
+falsepositives:
+    - Unlikely given hash and network indicator specificity
+level: medium
